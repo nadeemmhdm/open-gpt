@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Open GPT — Free Public In-Browser AI Assistant</title>
+    <meta
+      name="description"
+      content="Open GPT is a free, public, privacy-first AI assistant that runs real open-weight language models directly in your browser using WebGPU. No login, no backend, exact math engine, coding help, Malayalam & English support, live public web search, and a self-growing knowledge base."
+    />
+    <meta
+      name="keywords"
+      content="Open GPT, browser AI, WebGPU LLM, free AI assistant, no login AI, private AI chat, Transformers.js, Malayalam AI, math solver, coding assistant, open-weight AI, GitHub Pages AI"
+    />
+    <meta name="author" content="Open GPT Community" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0E7C7B" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B0F14" media="(prefers-color-scheme: dark)" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+    <!-- Content Security Policy tailored for GitHub Pages + local WebGPU/WASM inference + public search -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn-lfs.huggingface.co https://cdn-lfs-us-1.huggingface.co https://cdn-lfs-eu-1.huggingface.co https://cdn.jsdelivr.net https://en.wikipedia.org https://ml.wikipedia.org https://api.duckduckgo.com https://geocoding-api.open-meteo.com https://api.open-meteo.com; object-src 'none'; base-uri 'self'; form-action 'self' https://github.com;"
+    />
+
+    <!-- Open Graph / Social / AEO -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Open GPT — Free Public In-Browser AI Assistant" />
+    <meta
+      property="og:description"
+      content="Chat with a real open-weight AI model running directly in your browser. Zero login, zero server, exact math solver, live web search, and encrypted local history."
+    />
+    <meta property="og:site_name" content="Open GPT" />
+    <meta property="og:image" content="./favicon.svg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Open GPT — Free Public In-Browser AI Assistant" />
+    <meta
+      name="twitter:description"
+      content="Private, no-login AI assistant running directly in your browser with WebGPU acceleration, exact math, coding, and Malayalam & English support."
+    />
+
+    <!-- Icons & PWA Manifest -->
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./favicon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+
+    <!-- Fonts: Space Grotesk (display), Plus Jakarta Sans (body), Noto Sans Malayalam, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Structured Data (SEO / GEO / AEO) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Open GPT",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any modern web browser with WebGPU or WebAssembly",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "description": "Public, privacy-first AI assistant running real open-weight language models directly in the visitor's browser with WebGPU inference, exact math solving, live public web search, and a self-growing knowledge base."
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does Open GPT require an account or login?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Open GPT is completely public with zero signup, login, email, password, or phone requirements."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where does the AI model run?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open GPT runs real quantized open-weight AI models directly inside your browser using WebGPU acceleration with automatic WebAssembly fallback. No backend server is used."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are my conversations private?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Chats, preferences, and display names are stored locally inside your browser and encrypted at rest using the Web Crypto API (AES-GCM)."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <div style="padding: 2rem; font-family: sans-serif; max-width: 640px; margin: 4rem auto; text-align: center;">
+        <h1>Open GPT</h1>
+        <p>Open GPT runs a real open-weight AI model directly in your browser. Please enable JavaScript to use the assistant.</p>
+      </div>
+    </noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

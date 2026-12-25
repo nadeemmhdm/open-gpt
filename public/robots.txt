@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nadeemmhdm.github.io/open-gpt/sitemap.xml

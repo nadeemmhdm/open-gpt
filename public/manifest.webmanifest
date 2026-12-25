@@ -1,0 +1,17 @@
+{
+  "name": "Open GPT — Public In-Browser AI",
+  "short_name": "Open GPT",
+  "description": "Free, public, no-login AI assistant powered by open-weight models running directly in your browser.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0B0F14",
+  "theme_color": "#0E7C7B",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

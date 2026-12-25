@@ -1,0 +1,266 @@
+import type {
+  Conversation,
+  KnowledgeEntry,
+  KnowledgeReport,
+  UserPreferences,
+} from '../types';
+import { DEFAULT_MODEL_ID } from '../config/models';
+
+const DB_NAME = 'open-gpt-secure-db';
+const DB_VERSION = 1;
+const STORE_KEYS = 'crypto-keys';
+const STORE_DATA = 'encrypted-records';
+const MASTER_KEY_ID = 'aes-gcm-master-v1';
+
+interface EncryptedPayload {
+  id: string;
+  iv: number[];
+  ciphertext: number[];
+  updatedAt: number;
+}
+
+export const DEFAULT_PREFERENCES: UserPreferences = {
+  displayName: '',
+  hasSeenWelcome: false,
+  theme: 'system',
+  modelId: DEFAULT_MODEL_ID,
+  defaultStyle: 'balanced',
+  webSearchEnabled: true,
+  knowledgeEnabled: true,
+  autoSaveKnowledge: true,
+  temperature: 0.7,
+  maxTokens: 768,
+};
+
+function isCryptoAvailable(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.crypto !== 'undefined' &&
+    typeof window.crypto.subtle !== 'undefined' &&
+    typeof window.indexedDB !== 'undefined'
+  );
+}
+
+let dbPromise: Promise<IDBDatabase> | null = null;
+let keyPromise: Promise<CryptoKey> | null = null;
+
+function openDb(): Promise<IDBDatabase> {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_KEYS)) {
+        db.createObjectStore(STORE_KEYS);
+      }
+      if (!db.objectStoreNames.contains(STORE_DATA)) {
+        db.createObjectStore(STORE_DATA, { keyPath: 'id' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error('Failed to open IndexedDB'));
+  });
+  return dbPromise;
+}
+
+async function getOrCreateKey(): Promise<CryptoKey> {
+  if (keyPromise) return keyPromise;
+  keyPromise = (async () => {
+    const db = await openDb();
+    const existing = await new Promise<CryptoKey | undefined>((resolve, reject) => {
+      const tx = db.transaction(STORE_KEYS, 'readonly');
+      const req = tx.objectStore(STORE_KEYS).get(MASTER_KEY_ID);
+      req.onsuccess = () => resolve(req.result as CryptoKey | undefined);
+      req.onerror = () => reject(req.error);
+    });
+
+    if (existing) return existing;
+
+    // Non-extractable AES-GCM 256-bit key generated uniquely in this browser.
+    // Never hardcoded, never exported to JS strings or network requests.
+    const newKey = await crypto.subtle.generateKey(
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_KEYS, 'readwrite');
+      const req = tx.objectStore(STORE_KEYS).put(newKey, MASTER_KEY_ID);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+
+    return newKey;
+  })();
+  return keyPromise;
+}
+
+async function writeEncrypted<T>(id: string, value: T): Promise<void> {
+  if (!isCryptoAvailable()) return;
+  const db = await openDb();
+  const key = await getOrCreateKey();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encoded = new TextEncoder().encode(JSON.stringify(value));
+  const cipherBuffer = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+
+  const payload: EncryptedPayload = {
+    id,
+    iv: Array.from(iv),
+    ciphertext: Array.from(new Uint8Array(cipherBuffer)),
+    updatedAt: Date.now(),
+  };
+
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_DATA, 'readwrite');
+    const req = tx.objectStore(STORE_DATA).put(payload);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function readEncrypted<T>(id: string): Promise<T | null> {
+  if (!isCryptoAvailable()) return null;
+  const db = await openDb();
+  const record = await new Promise<EncryptedPayload | undefined>((resolve, reject) => {
+    const tx = db.transaction(STORE_DATA, 'readonly');
+    const req = tx.objectStore(STORE_DATA).get(id);
+    req.onsuccess = () => resolve(req.result as EncryptedPayload | undefined);
+    req.onerror = () => reject(req.error);
+  });
+
+  if (!record) return null;
+
+  try {
+    const key = await getOrCreateKey();
+    const iv = new Uint8Array(record.iv);
+    const data = new Uint8Array(record.ciphertext);
+    const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+    const decoded = new TextDecoder().decode(decrypted);
+    return JSON.parse(decoded) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function getStorageSecurityStatus(): Promise<{
+  encrypted: boolean;
+  algorithm: string;
+  keyExtractable: boolean;
+  description: string;
+}> {
+  if (!isCryptoAvailable()) {
+    return {
+      encrypted: false,
+      algorithm: 'Unavailable',
+      keyExtractable: false,
+      description:
+        'Web Crypto API or IndexedDB is unavailable in this browser context (for example, restricted private mode). Data will stay in memory for this session only.',
+    };
+  }
+  return {
+    encrypted: true,
+    algorithm: 'AES-GCM (256-bit)',
+    keyExtractable: false,
+    description:
+      'Local chats, preferences, display name, and saved knowledge are encrypted at rest inside IndexedDB using a unique, non-extractable Web Crypto key stored in this browser. Note: client-side encryption protects stored records from casual inspection, not from malicious browser extensions or compromised same-origin scripts.',
+  };
+}
+
+export async function loadPreferences(): Promise<UserPreferences> {
+  const saved = await readEncrypted<Partial<UserPreferences>>('preferences');
+  if (!saved) return { ...DEFAULT_PREFERENCES };
+  return { ...DEFAULT_PREFERENCES, ...saved };
+}
+
+export async function savePreferences(prefs: UserPreferences): Promise<void> {
+  await writeEncrypted('preferences', prefs);
+}
+
+export async function loadConversations(): Promise<Conversation[]> {
+  const saved = await readEncrypted<Conversation[]>('conversations');
+  if (!Array.isArray(saved)) return [];
+  return saved.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export async function saveConversations(conversations: Conversation[]): Promise<void> {
+  await writeEncrypted('conversations', conversations);
+}
+
+export async function loadLocalKnowledge(): Promise<KnowledgeEntry[]> {
+  const saved = await readEncrypted<KnowledgeEntry[]>('local-knowledge');
+  return Array.isArray(saved) ? saved : [];
+}
+
+export async function saveLocalKnowledge(entries: KnowledgeEntry[]): Promise<void> {
+  await writeEncrypted('local-knowledge', entries);
+}
+
+export async function loadReports(): Promise<KnowledgeReport[]> {
+  const saved = await readEncrypted<KnowledgeReport[]>('reports');
+  return Array.isArray(saved) ? saved : [];
+}
+
+export async function saveReports(reports: KnowledgeReport[]): Promise<void> {
+  await writeEncrypted('reports', reports);
+}
+
+export async function clearAllLocalData(alsoClearModelCache = false): Promise<void> {
+  keyPromise = null;
+  if (dbPromise) {
+    try {
+      const db = await dbPromise;
+      db.close();
+    } catch {
+      // ignore close errors
+    }
+    dbPromise = null;
+  }
+
+  if (typeof indexedDB !== 'undefined') {
+    await new Promise<void>((resolve) => {
+      const req = indexedDB.deleteDatabase(DB_NAME);
+      req.onsuccess = () => resolve();
+      req.onerror = () => resolve();
+      req.onblocked = () => resolve();
+    });
+  }
+
+  try {
+    localStorage.removeItem('open-gpt-theme-hint');
+    sessionStorage.clear();
+  } catch {
+    // ignore storage restriction errors
+  }
+
+  if (alsoClearModelCache && typeof caches !== 'undefined') {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((k) => k.toLowerCase().includes('transformers') || k.toLowerCase().includes('onnx'))
+          .map((k) => caches.delete(k))
+      );
+    } catch {
+      // ignore cache errors
+    }
+  }
+}
+
+export async function getModelCacheSummary(): Promise<{ supported: boolean; count: number }> {
+  if (typeof caches === 'undefined') return { supported: false, count: 0 };
+  try {
+    const cacheNames = await caches.keys();
+    let count = 0;
+    for (const name of cacheNames) {
+      if (name.toLowerCase().includes('transformers') || name.toLowerCase().includes('onnx')) {
+        const cache = await caches.open(name);
+        const requests = await cache.keys();
+        count += requests.length;
+      }
+    }
+    return { supported: true, count };
+  } catch {
+    return { supported: false, count: 0 };
+  }
+}
