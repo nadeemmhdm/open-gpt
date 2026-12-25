@@ -121,4 +121,14 @@ console.log('Running Open GPT Math & Logic Engine tests...');
   assert.equal(solveMathQuery('What is the capital of Kerala?'), null);
 }
 
+// Security: reject expression-injection / prototype / DoS payloads
+{
+  assert.equal(solveMathQuery('constructor.constructor("return 1")()'), null);
+  assert.equal(solveMathQuery('__proto__ + 1'), null);
+  assert.equal(solveMathQuery('prototype + 1'), null);
+  assert.equal(solveMathQuery('import("fs")'), null);
+  assert.equal(solveMathQuery('range(1, 999999999)'), null);
+  assert.equal(solveMathQuery('x = constructor'), null);
+}
+
 console.log('✓ All math & logic tests passed!');

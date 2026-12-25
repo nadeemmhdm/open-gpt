@@ -367,11 +367,22 @@ function tryFraction(raw: string, style: ResponseStyleId): MathSolution | null {
   };
 }
 
+const BLOCKED_EXPR_IDENTIFIERS =
+  /\b(constructor|prototype|__proto__|import|createunit|evaluate|parse|compile|range|ones|zeros|identity|random)\b/i;
+
+function isSafeMathExpression(expr: string): boolean {
+  if (!expr || expr.length > 160) return false;
+  if (!/^[0-9a-zA-Z+\-*/^().,%\s]+$/.test(expr)) return false;
+  if (BLOCKED_EXPR_IDENTIFIERS.test(expr)) return false;
+  return true;
+}
+
 /**
  * Helper to extract polynomial coefficients a*x^2 + b*x + c from one side of an equation.
  */
 function parsePolynomial(side: string, variable: string): { a: number; b: number; c: number } | null {
   const cleaned = side.replace(/\s+/g, '').replace(new RegExp(`(\\d)(${variable})`, 'gi'), '$1*$2');
+  if (!isSafeMathExpression(cleaned)) return null;
   try {
     const f = (xVal: number): number => {
       const val = evaluate(cleaned, { [variable]: xVal });
@@ -635,7 +646,7 @@ function tryGeneralExpression(raw: string, style: ResponseStyleId): MathSolution
     .replace(/^=\s*/, '')
     .trim();
 
-  if (!candidate || candidate.length > 160) return null;
+  if (!isSafeMathExpression(candidate)) return null;
   // Require at least one digit and one math operator/function
   if (!/\d/.test(candidate)) return null;
   if (!/[+\-*/^%!]|sqrt|sin|cos|tan|log|abs|ceil|floor|round|cbrt|factorial|mean|sum/i.test(candidate)) {

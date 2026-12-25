@@ -51,10 +51,14 @@ hljs.registerLanguage('yaml', yaml);
 hljs.registerLanguage('yml', yaml);
 
 // Extended safe schema: allows underline <u>, <br>, and safe markdown/math classes,
-// while strictly stripping scripts, event handlers, iframes, styles, etc.
+// strips scripts, event handlers, iframes, styles, and external <img> tracking pixels.
 const SANITIZE_SCHEMA = {
   ...defaultSchema,
-  tagNames: [...(defaultSchema.tagNames ?? []), 'u', 'sub', 'sup', 'mark', 'br'],
+  tagNames: [...(defaultSchema.tagNames ?? []).filter((t) => t !== 'img'), 'u', 'sub', 'sup', 'mark', 'br'],
+  protocols: {
+    ...defaultSchema.protocols,
+    href: ['http', 'https'],
+  },
   attributes: {
     ...defaultSchema.attributes,
     code: [['className', /^language-./, /^math-./]],
@@ -73,13 +77,14 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, code }) => {
   const [copied, setCopied] = useState(false);
 
   const highlightedHtml = useMemo(() => {
+    const safeCfg = { ALLOWED_TAGS: ['span'], ALLOWED_ATTR: ['class'] };
     try {
       if (language && hljs.getLanguage(language)) {
-        return DOMPurify.sanitize(hljs.highlight(code, { language }).value);
+        return DOMPurify.sanitize(hljs.highlight(code, { language }).value, safeCfg);
       }
-      return DOMPurify.sanitize(hljs.highlightAuto(code).value);
+      return DOMPurify.sanitize(hljs.highlightAuto(code).value, safeCfg);
     } catch {
-      return DOMPurify.sanitize(code.replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+      return DOMPurify.sanitize(code.replace(/</g, '&lt;').replace(/>/g, '&gt;'), safeCfg);
     }
   }, [language, code]);
 
