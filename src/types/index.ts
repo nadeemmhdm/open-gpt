@@ -23,7 +23,6 @@ export type EngineStatus =
 
 export type ProcessingPhase =
   | 'idle'
-  | 'checking-knowledge'
   | 'calculating'
   | 'searching'
   | 'reviewing-sources'
@@ -43,14 +42,12 @@ export interface ChatMessage {
   content: string;
   timestamp: number;
   status?: 'complete' | 'streaming' | 'stopped' | 'error';
-  sourceType?: 'llm' | 'math' | 'knowledge' | 'search' | 'hybrid';
+  sourceType?: 'llm' | 'math' | 'search' | 'hybrid';
   sources?: SourceLink[];
   style?: ResponseStyleId;
   feedback?: 'like' | 'dislike' | null;
   errorMessage?: string;
   promptForRetry?: string;
-  knowledgeMatchScore?: number;
-  knowledgeSource?: 'local' | 'shared';
 }
 
 export interface Conversation {
@@ -66,7 +63,6 @@ export interface QueueItem {
   prompt: string;
   style: ResponseStyleId;
   webSearch: boolean;
-  useKnowledge: boolean;
   createdAt: number;
 }
 
@@ -76,7 +72,7 @@ export interface ModelOption {
   shortName: string;
   sizeLabel: string;
   approxBytes: number;
-  defaultDtypeWebGPU: 'q4f16' | 'q4' | 'fp16';
+  defaultDtypeWebGPU: 'q4' | 'fp32' | 'q4f16';
   defaultDtypeWasm: 'q4' | 'q8';
   description: string;
   strengths: string[];
@@ -92,27 +88,6 @@ export interface DownloadFileProgress {
   status: 'initiate' | 'download' | 'progress' | 'done';
 }
 
-export interface KnowledgeEntry {
-  id: string;
-  question: string;
-  alternatives: string[];
-  answer: string;
-  sources: SourceLink[];
-  tags: string[];
-  language: 'en' | 'ml' | 'mixed';
-  verified: boolean;
-  origin: 'shared' | 'local' | 'local-pending';
-  updatedAt: string;
-  expiresAt?: string;
-}
-
-export interface PublicKnowledgeFile {
-  version: string;
-  updatedAt: string;
-  description: string;
-  entries: Array<Omit<KnowledgeEntry, 'origin'>>;
-}
-
 export interface UserPreferences {
   displayName: string;
   hasSeenWelcome: boolean;
@@ -120,13 +95,11 @@ export interface UserPreferences {
   modelId: string;
   defaultStyle: ResponseStyleId;
   webSearchEnabled: boolean;
-  knowledgeEnabled: boolean;
-  autoSaveKnowledge: boolean;
   temperature: number;
   maxTokens: number;
 }
 
-export interface KnowledgeReport {
+export interface AnswerReport {
   id: string;
   messageId: string;
   question: string;

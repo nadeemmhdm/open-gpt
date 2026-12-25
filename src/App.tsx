@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ChatMessage,
   Conversation,
@@ -25,11 +25,15 @@ import { MessageBubble } from './components/MessageBubble';
 import { Composer } from './components/Composer';
 import { EngineStatusBar } from './components/EngineStatusBar';
 import { WelcomeModal } from './components/WelcomeModal';
-import { KnowledgeModal } from './components/KnowledgeModal';
-import { SettingsModal } from './components/SettingsModal';
-import { ReportModal } from './components/ReportModal';
 import { ToastContainer, type ToastItem } from './components/Toast';
 import { OpenGptLogo } from './components/OpenGptLogo';
+
+const LazySettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
+const LazyReportModal = lazy(() =>
+  import('./components/ReportModal').then((m) => ({ default: m.ReportModal }))
+);
 
 function createConversationTitle(prompt: string): string {
   const clean = prompt.replace(/\s+/g, ' ').trim();
@@ -58,8 +62,7 @@ export const App: React.FC = () => {
     aiEngine.getSnapshot()
   );
 
-  // Modals
-  const [knowledgeOpen, setKnowledgeOpen] = useState(false);
+  // Lazy modals
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'general' | 'privacy' | 'security' | 'about'>(
     'general'
@@ -71,7 +74,6 @@ export const App: React.FC = () => {
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  // Refs for cancellation & reliable queue draining
   const cancelTokenRef = useRef<{ cancelled: boolean; runId: string }>({
     cancelled: false,
     runId: '',
@@ -97,19 +99,17 @@ export const App: React.FC = () => {
       setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 3600);
+      }, 3400);
     },
     []
   );
 
-  // Subscribe to AI engine status updates + detect WebGPU/WASM upfront
   useEffect(() => {
     const unsub = aiEngine.subscribe(setEngineSnapshot);
     aiEngine.detectDevice().catch(() => {});
     return unsub;
   }, []);
 
-  // Hydrate encrypted local preferences & conversations on startup
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -123,7 +123,7 @@ export const App: React.FC = () => {
         setActiveStyle(loadedPrefs.defaultStyle);
         setConversations(loadedConvs);
       } catch {
-        // continue with fresh state
+        // continue with fresh defaults
       } finally {
         if (mounted) setHydrated(true);
       }
@@ -133,18 +133,16 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Persist encrypted preferences
   useEffect(() => {
     if (!hydrated) return;
     savePreferences(preferences).catch(() => {});
   }, [preferences, hydrated]);
 
-  // Persist encrypted conversations (lightly debounced so streaming stays smooth)
   useEffect(() => {
     if (!hydrated) return;
     const timer = setTimeout(() => {
       saveConversations(conversations).catch(() => {});
-    }, 280);
+    }, 320);
     return () => clearTimeout(timer);
   }, [conversations, hydrated]);
 
@@ -153,7 +151,6 @@ export const App: React.FC = () => {
     [conversations, activeConvId]
   );
 
-  // Smooth auto-scroll on new messages / streaming tokens
   useEffect(() => {
     if (shouldAutoScrollRef.current) {
       endOfChatRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -231,16 +228,18 @@ export const App: React.FC = () => {
   }, []);
 
   /**
-   * Core generation execution for a prompt (or continuation/regeneration).
+   * Core generation runner.
+   * When `replaceMessageId` is supplied (Regenerate / Retry), the clicked assistant
+   * message is removed and regenerated IN THE EXACT SAME position — never appended.
    */
   const executePrompt = useCallback(
     async (opts: {
       prompt: string;
       style: ResponseStyleId;
       webSearch: boolean;
-      useKnowledge: boolean;
       targetConvId?: string | null;
       skipUserMessage?: boolean;
+      replaceMessageId?: string;
       historyOverride?: ChatMessage[];
       forceWebSearch?: boolean;
       drainQueueAfter?: boolean;
@@ -250,7 +249,9 @@ export const App: React.FC = () => {
 
       const runId = generateId('run');
       cancelTokenRef.current = { cancelled: false, runId };
-      shouldAutoScrollRef.current = true;
+      if (!opts.replaceMessageId) {
+        shouldAutoScrollRef.current = true;
+      }
 
       let convId = opts.targetConvId ?? activeConvId;
       const now = Date.now();
@@ -293,6 +294,22 @@ export const App: React.FC = () => {
           prev
             .map((c) => {
               if (c.id !== convId) return c;
+
+              // IN-PLACE REGENERATE / RETRY: replace the clicked assistant bubble
+              // in the exact same position in the conversation!
+              if (opts.replaceMessageId) {
+                const targetIdx = c.messages.findIndex((m) => m.id === opts.replaceMessageId);
+                if (targetIdx !== -1) {
+                  const replaced = [...c.messages];
+                  replaced[targetIdx] = assistantMsg;
+                  return {
+                    ...c,
+                    updatedAt: now,
+                    messages: replaced,
+                  };
+                }
+              }
+
               const nextTitle =
                 c.messages.length === 0 ? createConversationTitle(cleanPrompt) : c.title;
               return {
@@ -312,7 +329,7 @@ export const App: React.FC = () => {
       activeAssistantMsgRef.current = assistantMsg.id;
       setIsGenerating(true);
       setProcessingPhase('thinking');
-      setStatusText('Understanding your question...');
+      setStatusText('Preparing your response...');
 
       const prefs = preferencesRef.current;
       let stoppedByUser = false;
@@ -326,8 +343,6 @@ export const App: React.FC = () => {
             style: opts.style,
             displayName: prefs.displayName,
             webSearchEnabled: opts.webSearch,
-            knowledgeEnabled: opts.useKnowledge,
-            autoSaveKnowledge: prefs.autoSaveKnowledge,
             temperature: prefs.temperature,
             maxTokens: prefs.maxTokens,
             forceWebSearch: opts.forceWebSearch,
@@ -363,8 +378,6 @@ export const App: React.FC = () => {
                   : 'I could not generate a complete answer for that request. Please try rephrasing.',
             sourceType: res.sourceType,
             sources: res.sources,
-            knowledgeMatchScore: res.knowledgeMatchScore,
-            knowledgeSource: res.knowledgeSource,
             status: stoppedByUser ? 'stopped' : 'complete',
           });
         }
@@ -384,7 +397,6 @@ export const App: React.FC = () => {
           setProcessingPhase('idle');
           setStatusText('');
 
-          // Automatically drain queued messages in order when not force-interrupted
           if (opts.drainQueueAfter !== false && !stoppedByUser && queueRef.current.length > 0) {
             const [nextItem, ...rest] = queueRef.current;
             setQueue(rest);
@@ -393,10 +405,9 @@ export const App: React.FC = () => {
                 prompt: nextItem.prompt,
                 style: nextItem.style,
                 webSearch: nextItem.webSearch,
-                useKnowledge: nextItem.useKnowledge,
                 targetConvId: convId,
               });
-            }, 140);
+            }, 120);
           }
         }
       }
@@ -407,14 +418,12 @@ export const App: React.FC = () => {
   const handleSend = useCallback(
     (overridePrompt?: string, overrideStyle?: ResponseStyleId) => {
       const text = (overridePrompt ?? composerValue).trim();
-      if (!text) return;
-      if (isGenerating) return;
+      if (!text || isGenerating) return;
       setComposerValue('');
       executePrompt({
         prompt: text,
         style: overrideStyle ?? activeStyle,
         webSearch: preferences.webSearchEnabled,
-        useKnowledge: preferences.knowledgeEnabled,
       });
     },
     [composerValue, isGenerating, executePrompt, activeStyle, preferences]
@@ -423,7 +432,6 @@ export const App: React.FC = () => {
   const handleQueue = useCallback(() => {
     const text = composerValue.trim();
     if (!text) return;
-    // Prevent duplicate queued submissions
     const isDup = queueRef.current.some(
       (q) => q.prompt.trim().toLowerCase() === text.toLowerCase()
     );
@@ -436,7 +444,6 @@ export const App: React.FC = () => {
       prompt: text,
       style: activeStyle,
       webSearch: preferences.webSearchEnabled,
-      useKnowledge: preferences.knowledgeEnabled,
       createdAt: Date.now(),
     };
     setQueue((prev) => [...prev, item]);
@@ -456,7 +463,6 @@ export const App: React.FC = () => {
         prompt: text,
         style: activeStyle,
         webSearch: preferences.webSearchEnabled,
-        useKnowledge: preferences.knowledgeEnabled,
         targetConvId: convId,
         drainQueueAfter: true,
       });
@@ -497,50 +503,66 @@ export const App: React.FC = () => {
     notify('All conversations cleared.', 'success');
   };
 
+  /**
+   * Regenerate removes the clicked assistant response and streams the new answer
+   * in the EXACT same location inside the conversation.
+   */
   const handleRegenerate = (assistantMsg: ChatMessage) => {
     if (!activeConversation || isGenerating) return;
     const idx = activeConversation.messages.findIndex((m) => m.id === assistantMsg.id);
     if (idx < 0) return;
-    const prevUser = [...activeConversation.messages.slice(0, idx)]
+
+    const userIdx = [...activeConversation.messages.slice(0, idx)]
+      .map((m, i) => ({ m, i }))
       .reverse()
-      .find((m) => m.role === 'user');
-    if (!prevUser) return;
-    const historyBefore = activeConversation.messages.slice(0, idx - 1);
+      .find(({ m }) => m.role === 'user')?.i;
+
+    if (userIdx === undefined) return;
+    const prevUser = activeConversation.messages[userIdx];
+    const historyBefore = activeConversation.messages.slice(0, userIdx);
+
     executePrompt({
       prompt: prevUser.content,
       style: activeStyle,
       webSearch: preferences.webSearchEnabled,
-      useKnowledge: false,
       targetConvId: activeConversation.id,
-      skipUserMessage: true,
+      replaceMessageId: assistantMsg.id,
       historyOverride: historyBefore,
+      drainQueueAfter: false,
     });
   };
 
   const handleContinue = (assistantMsg: ChatMessage) => {
     if (!activeConversation || isGenerating) return;
+    const idx = activeConversation.messages.findIndex((m) => m.id === assistantMsg.id);
     executePrompt({
-      prompt: `Please continue your previous response smoothly from where you left off without repeating earlier paragraphs.`,
+      prompt: 'Continue your previous response smoothly without repeating earlier lines.',
       style: activeStyle,
       webSearch: false,
-      useKnowledge: false,
       targetConvId: activeConversation.id,
       skipUserMessage: false,
-      historyOverride: activeConversation.messages.slice(0, activeConversation.messages.indexOf(assistantMsg) + 1),
+      historyOverride: activeConversation.messages.slice(0, Math.max(0, idx + 1)),
     });
   };
 
+  /**
+   * Retry replaces the failed assistant bubble in-place cleanly.
+   */
   const handleRetry = (assistantMsg: ChatMessage) => {
     if (!activeConversation || isGenerating) return;
     const prompt = assistantMsg.promptForRetry;
     if (!prompt) return;
+    const idx = activeConversation.messages.findIndex((m) => m.id === assistantMsg.id);
+    const historyBefore = idx > 0 ? activeConversation.messages.slice(0, idx - 1) : [];
+
     executePrompt({
       prompt,
       style: activeStyle,
       webSearch: preferences.webSearchEnabled,
-      useKnowledge: preferences.knowledgeEnabled,
       targetConvId: activeConversation.id,
-      skipUserMessage: true,
+      replaceMessageId: assistantMsg.id,
+      historyOverride: historyBefore,
+      drainQueueAfter: false,
     });
   };
 
@@ -642,7 +664,6 @@ export const App: React.FC = () => {
 
   return (
     <div className="flex h-full w-full overflow-hidden ambient-canvas">
-      {/* Sidebar */}
       <Sidebar
         conversations={conversations}
         activeId={activeConvId}
@@ -660,7 +681,6 @@ export const App: React.FC = () => {
         onRenameConversation={handleRenameConversation}
         onDeleteConversation={handleDeleteConversation}
         onClearAll={handleClearAllChats}
-        onOpenKnowledge={() => setKnowledgeOpen(true)}
         onOpenSettings={openSettings}
         displayName={preferences.displayName}
         themeMode={preferences.theme}
@@ -670,9 +690,7 @@ export const App: React.FC = () => {
         }
       />
 
-      {/* Main Column */}
       <main className="flex-1 flex flex-col min-w-0 h-full relative">
-        {/* Top Bar */}
         <header className="shrink-0 flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/75 backdrop-blur-md z-20">
           <div className="flex items-center gap-2 min-w-0">
             {!sidebarOpen && (
@@ -709,7 +727,7 @@ export const App: React.FC = () => {
               selectedModelId={preferences.modelId}
               onSelectModel={(modelId) => {
                 updatePreferences({ modelId });
-                notify('Model selection updated. It will initialize on your next prompt.', 'info');
+                notify('Model updated. It will initialize on your next prompt.', 'info');
               }}
               onLoadModel={(modelId) => {
                 aiEngine
@@ -735,7 +753,6 @@ export const App: React.FC = () => {
           </div>
         </header>
 
-        {/* First-time model download progress ribbon */}
         {engineSnapshot.status === 'loading' && (
           <div className="shrink-0 px-4 py-2 bg-[var(--accent-soft)] border-b border-[var(--accent)]/20 flex items-center gap-3 text-xs animate-fade-in">
             <i className="bx bx-loader-alt bx-spin text-base text-[var(--accent)] shrink-0" aria-hidden="true" />
@@ -758,7 +775,6 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* Active View: Homepage OR Conversation Stream */}
         {!activeConversation ? (
           <HomeView
             displayName={preferences.displayName}
@@ -776,10 +792,6 @@ export const App: React.FC = () => {
             webSearchEnabled={preferences.webSearchEnabled}
             onToggleWebSearch={() =>
               updatePreferences({ webSearchEnabled: !preferences.webSearchEnabled })
-            }
-            knowledgeEnabled={preferences.knowledgeEnabled}
-            onToggleKnowledge={() =>
-              updatePreferences({ knowledgeEnabled: !preferences.knowledgeEnabled })
             }
           />
         ) : (
@@ -812,7 +824,6 @@ export const App: React.FC = () => {
               </div>
             </div>
 
-            {/* Bottom-aligned Active Chat Composer */}
             <div className="shrink-0 px-3 sm:px-5 pt-2 pb-safe bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)]/95 to-transparent">
               <Composer
                 value={composerValue}
@@ -830,17 +841,12 @@ export const App: React.FC = () => {
                 onToggleWebSearch={() =>
                   updatePreferences({ webSearchEnabled: !preferences.webSearchEnabled })
                 }
-                knowledgeEnabled={preferences.knowledgeEnabled}
-                onToggleKnowledge={() =>
-                  updatePreferences({ knowledgeEnabled: !preferences.knowledgeEnabled })
-                }
               />
             </div>
           </>
         )}
       </main>
 
-      {/* Modals */}
       <WelcomeModal
         open={hydrated && !preferences.hasSeenWelcome}
         onComplete={(name) => {
@@ -851,28 +857,30 @@ export const App: React.FC = () => {
         }}
       />
 
-      <KnowledgeModal
-        open={knowledgeOpen}
-        onClose={() => setKnowledgeOpen(false)}
-        onNotify={notify}
-      />
+      {settingsOpen && (
+        <Suspense fallback={null}>
+          <LazySettingsModal
+            open={settingsOpen}
+            initialTab={settingsTab}
+            preferences={preferences}
+            onUpdatePreferences={updatePreferences}
+            onExportData={handleExportData}
+            onClearAllData={handleClearAllData}
+            onClose={() => setSettingsOpen(false)}
+          />
+        </Suspense>
+      )}
 
-      <SettingsModal
-        open={settingsOpen}
-        initialTab={settingsTab}
-        preferences={preferences}
-        onUpdatePreferences={updatePreferences}
-        onExportData={handleExportData}
-        onClearAllData={handleClearAllData}
-        onClose={() => setSettingsOpen(false)}
-      />
-
-      <ReportModal
-        message={reportTarget?.message ?? null}
-        question={reportTarget?.question ?? ''}
-        onClose={() => setReportTarget(null)}
-        onNotify={notify}
-      />
+      {reportTarget && (
+        <Suspense fallback={null}>
+          <LazyReportModal
+            message={reportTarget.message}
+            question={reportTarget.question}
+            onClose={() => setReportTarget(null)}
+            onNotify={notify}
+          />
+        </Suspense>
+      )}
 
       <ToastContainer
         toasts={toasts}

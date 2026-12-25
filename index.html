@@ -6,7 +6,7 @@
     <title>Open GPT — Free Public In-Browser AI Assistant</title>
     <meta
       name="description"
-      content="Open GPT is a free, public, privacy-first AI assistant that runs real open-weight language models directly in your browser using WebGPU. No login, no backend, exact math engine, coding help, Malayalam & English support, live public web search, and a self-growing knowledge base."
+      content="Open GPT is a fast, free, public, privacy-first AI assistant that runs real open-weight language models directly in your browser using WebGPU. No login, no backend, exact math engine, coding help, Malayalam & English support, and live public web search."
     />
     <meta
       name="keywords"
@@ -45,9 +45,11 @@
     <link rel="apple-touch-icon" href="./favicon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
 
-    <!-- Fonts: Space Grotesk (display), Plus Jakarta Sans (body), Noto Sans Malayalam, JetBrains Mono -->
+    <!-- Fonts & Model Host Preconnect (faster initial load & model download) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://huggingface.co" crossorigin />
+    <link rel="preconnect" href="https://cdn-lfs.huggingface.co" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
       rel="stylesheet"

@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import type { ChatMessage } from '../types';
-import { buildGitHubReportUrl } from '../services/knowledgeBase';
+import { buildGitHubReportUrl, generateId } from '../services/sanitizer';
 import { saveReports, loadReports } from '../services/storage';
-import { generateId } from '../services/sanitizer';
 
 interface ReportModalProps {
   message: ChatMessage | null;

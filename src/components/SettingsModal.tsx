@@ -184,6 +184,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </option>
                   ))}
                 </select>
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  Runs in stable 4-bit quantized (q4) precision to prevent GPU shader corruption and speed up answers.
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -197,7 +200,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <input
                     type="range"
                     min="0.1"
-                    max="1.2"
+                    max="1.0"
                     step="0.1"
                     value={preferences.temperature}
                     onChange={(e) =>
@@ -216,8 +219,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <input
                     type="range"
                     min="128"
-                    max="1280"
-                    step="128"
+                    max="1024"
+                    step="64"
                     value={preferences.maxTokens}
                     onChange={(e) =>
                       onUpdatePreferences({ maxTokens: Number(e.target.value) })
@@ -226,25 +229,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   />
                 </div>
               </div>
-
-              <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] cursor-pointer">
-                <span>
-                  <span className="block text-xs font-semibold text-[var(--text-primary)]">
-                    Auto-save verified answers locally
-                  </span>
-                  <span className="block text-[11px] text-[var(--text-muted)]">
-                    Caches helpful public-source answers in your encrypted local knowledge store.
-                  </span>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={preferences.autoSaveKnowledge}
-                  onChange={(e) =>
-                    onUpdatePreferences({ autoSaveKnowledge: e.target.checked })
-                  }
-                  className="w-4 h-4 accent-[var(--accent)]"
-                />
-              </label>
             </>
           )}
 
@@ -342,11 +326,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </p>
               <ul className="space-y-1.5 list-disc pl-4">
                 <li><strong>HTTPS enforced:</strong> GitHub Pages serves all traffic over TLS.</li>
-                <li><strong>Content Security Policy (CSP):</strong> Restricts scripts, frames, forms, and network origins via meta policy. (Note: HTTP-only headers such as HSTS preload or frame-ancestors cannot be customized on GitHub Pages itself.)</li>
+                <li><strong>Content Security Policy (CSP):</strong> Restricts scripts, frames, forms, and network origins via meta policy.</li>
                 <li><strong>XSS Protection:</strong> All AI responses and Markdown pass through <code>rehype-sanitize</code> and DOMPurify before rendering.</li>
                 <li><strong>Safe external links:</strong> Only <code>http:</code> and <code>https:</code> URLs render, always with <code>rel="noopener noreferrer"</code>.</li>
                 <li><strong>Zero secret credentials:</strong> No API keys, OAuth tokens, or repository write keys exist anywhere in client code.</li>
-                <li><strong>Contribution moderation:</strong> Public knowledge entries undergo human review before being merged into the static knowledge file.</li>
               </ul>
               <div className="pt-2 flex flex-wrap gap-3">
                 <a
@@ -372,10 +355,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {tab === 'about' && (
             <div className="space-y-3 text-xs text-[var(--text-secondary)] leading-relaxed">
               <p className="text-sm font-display font-bold text-[var(--text-primary)]">
-                Open GPT v1.0
+                Open GPT v1.1
               </p>
               <p>
-                A public, zero-backend conversational AI assistant running real open-weight language models directly inside your web browser using Transformers.js, WebGPU, and WebAssembly.
+                A fast, public, zero-backend conversational AI assistant running real open-weight language models directly inside your web browser using Transformers.js v4, WebGPU, and WebAssembly.
               </p>
               <p>
                 Built with React, TypeScript, Vite, Tailwind CSS, math.js, KaTeX, Boxicons, and Hugging Face open-weight ONNX models (Qwen 2.5 &amp; SmolLM2).

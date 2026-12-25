@@ -24,8 +24,6 @@ interface HomeViewProps {
   onStyleChange: (s: ResponseStyleId) => void;
   webSearchEnabled: boolean;
   onToggleWebSearch: () => void;
-  knowledgeEnabled: boolean;
-  onToggleKnowledge: () => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -43,8 +41,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onStyleChange,
   webSearchEnabled,
   onToggleWebSearch,
-  knowledgeEnabled,
-  onToggleKnowledge,
 }) => {
   const [greetingSeed, setGreetingSeed] = useState(() => Math.floor(Math.random() * 100));
   const greeting = formatGreeting(displayName, greetingSeed);
@@ -53,7 +49,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   return (
     <div className="flex-1 overflow-y-auto custom-scroll flex flex-col justify-center px-4 py-8 sm:py-12">
       <div className="w-full max-w-3xl mx-auto animate-fade-slide">
-        {/* Hero Brand & Dynamic Greeting */}
         <div className="text-center mb-7">
           <div className="inline-flex items-center justify-center mb-5">
             <OpenGptLogo size={58} active={isGenerating} />
@@ -78,7 +73,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </button>
         </div>
 
-        {/* Centered Prompt Composer */}
         <Composer
           centered
           value={composerValue}
@@ -94,11 +88,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           onStyleChange={onStyleChange}
           webSearchEnabled={webSearchEnabled}
           onToggleWebSearch={onToggleWebSearch}
-          knowledgeEnabled={knowledgeEnabled}
-          onToggleKnowledge={onToggleKnowledge}
         />
 
-        {/* Quick Action Cards */}
         <div className="mt-7 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
           {QUICK_ACTION_CARDS.map((card) => (
             <button
@@ -123,7 +114,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
           ))}
         </div>
 
-        {/* Suggested Questions */}
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           {SUGGESTED_PROMPTS.map((q) => (
             <button

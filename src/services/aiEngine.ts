@@ -21,6 +21,7 @@ type EngineListener = (snapshot: EngineSnapshot) => void;
 interface PendingGeneration {
   requestId: string;
   onToken: (token: string) => void;
+  onResetOutput?: () => void;
   resolve: (result: { text: string; interrupted: boolean }) => void;
   reject: (err: Error) => void;
   accumulated: string;
@@ -34,6 +35,8 @@ class AIEngineManager {
   private loadReject: ((err: Error) => void) | null = null;
   private activeGen: PendingGeneration | null = null;
   private detectedDevice: InferenceDevice | null = null;
+  private forceFallbackWasm = false;
+  private interruptWatchdog: ReturnType<typeof setTimeout> | null = null;
 
   private snapshot: EngineSnapshot = {
     status: 'idle',
@@ -65,6 +68,11 @@ class AIEngineManager {
   }
 
   async detectDevice(): Promise<'webgpu' | 'wasm'> {
+    if (this.forceFallbackWasm) {
+      this.detectedDevice = 'wasm';
+      this.emit({ device: 'wasm' });
+      return 'wasm';
+    }
     if (this.detectedDevice === 'webgpu' || this.detectedDevice === 'wasm') {
       return this.detectedDevice;
     }
@@ -87,6 +95,13 @@ class AIEngineManager {
     this.detectedDevice = 'wasm';
     this.emit({ device: 'wasm' });
     return 'wasm';
+  }
+
+  private clearInterruptWatchdog(): void {
+    if (this.interruptWatchdog) {
+      clearTimeout(this.interruptWatchdog);
+      this.interruptWatchdog = null;
+    }
   }
 
   private ensureWorker(): Worker {
@@ -164,6 +179,24 @@ class AIEngineManager {
           this.loadReject = null;
           break;
 
+        case 'corrupted_retry':
+          this.forceFallbackWasm = true;
+          this.detectedDevice = 'wasm';
+          if (this.activeGen && msg.requestId === this.activeGen.requestId) {
+            this.activeGen.accumulated = '';
+            this.activeGen.onResetOutput?.();
+          }
+          this.emit({
+            device: 'wasm',
+            status: 'loading',
+            statusMessage: msg.message ?? 'Switching to clean WASM engine...',
+          });
+          break;
+
+        case 'ack_interrupt':
+          this.clearInterruptWatchdog();
+          break;
+
         case 'token':
           if (this.activeGen && msg.requestId === this.activeGen.requestId && msg.token) {
             this.activeGen.accumulated += msg.token;
@@ -172,24 +205,33 @@ class AIEngineManager {
           break;
 
         case 'complete':
+          this.clearInterruptWatchdog();
           if (this.activeGen && msg.requestId === this.activeGen.requestId) {
             const gen = this.activeGen;
             this.activeGen = null;
-            this.emit({ status: 'ready', statusMessage: `Ready on ${this.snapshot.device.toUpperCase()}` });
+            this.emit({
+              status: 'ready',
+              statusMessage: `Ready on ${this.snapshot.device.toUpperCase()}`,
+            });
             gen.resolve({ text: msg.text || gen.accumulated, interrupted: false });
           }
           break;
 
         case 'interrupted':
+          this.clearInterruptWatchdog();
           if (this.activeGen && msg.requestId === this.activeGen.requestId) {
             const gen = this.activeGen;
             this.activeGen = null;
-            this.emit({ status: 'ready', statusMessage: `Ready on ${this.snapshot.device.toUpperCase()}` });
+            this.emit({
+              status: 'ready',
+              statusMessage: `Ready on ${this.snapshot.device.toUpperCase()}`,
+            });
             gen.resolve({ text: msg.text || gen.accumulated, interrupted: true });
           }
           break;
 
         case 'error': {
+          this.clearInterruptWatchdog();
           const errMessage = msg.message ?? 'Browser AI engine error.';
           if (msg.requestId && this.activeGen && msg.requestId === this.activeGen.requestId) {
             const gen = this.activeGen;
@@ -209,6 +251,7 @@ class AIEngineManager {
     };
 
     worker.onerror = (err) => {
+      this.clearInterruptWatchdog();
       const msg = err.message || 'AI worker crashed unexpectedly.';
       this.emit({ status: 'error', error: msg, statusMessage: 'Engine error' });
       if (this.activeGen) {
@@ -235,6 +278,7 @@ class AIEngineManager {
 
     const device = await this.detectDevice();
     const model = MODEL_CATALOG.find((m) => m.id === modelId) ?? MODEL_CATALOG[0];
+    // Always use 'q4' (fp32 compute) by default to avoid q4f16 shader corruption bugs
     const dtype = device === 'webgpu' ? model.defaultDtypeWebGPU : model.defaultDtypeWasm;
 
     const worker = this.ensureWorker();
@@ -268,11 +312,11 @@ class AIEngineManager {
     maxNewTokens: number;
     temperature: number;
     onToken: (token: string) => void;
+    onResetOutput?: () => void;
     onRequestId?: (id: string) => void;
   }): Promise<{ text: string; interrupted: boolean }> {
     await this.ensureLoaded(params.modelId);
 
-    // Ensure no stale generation remains open
     if (this.activeGen) {
       this.interrupt();
     }
@@ -287,6 +331,7 @@ class AIEngineManager {
       this.activeGen = {
         requestId,
         onToken: params.onToken,
+        onResetOutput: params.onResetOutput,
         resolve,
         reject,
         accumulated: '',
@@ -295,6 +340,7 @@ class AIEngineManager {
       worker.postMessage({
         type: 'generate',
         requestId,
+        modelId: params.modelId,
         messages: params.messages,
         maxNewTokens: params.maxNewTokens,
         temperature: params.temperature,
@@ -303,11 +349,27 @@ class AIEngineManager {
   }
 
   interrupt(): void {
-    if (!this.activeGen) return;
     const gen = this.activeGen;
-    this.worker?.postMessage({ type: 'interrupt', requestId: gen.requestId });
-    // Resolve UI immediately so Force Send / Stop feel crisp and zero-latency
+    if (!gen) {
+      this.emit({
+        status: this.snapshot.modelId ? 'ready' : 'idle',
+        statusMessage: `Ready on ${this.snapshot.device.toUpperCase()}`,
+      });
+      return;
+    }
+
     this.activeGen = null;
+    this.worker?.postMessage({ type: 'interrupt', requestId: gen.requestId });
+
+    // Watchdog: if the worker fails to respond inside 4s (stuck synchronous loop),
+    // terminate it cleanly so the browser stays fast and responsive.
+    this.clearInterruptWatchdog();
+    this.interruptWatchdog = setTimeout(() => {
+      if (this.snapshot.status === 'generating' || this.snapshot.status === 'loading') {
+        this.dispose();
+      }
+    }, 4000);
+
     this.emit({
       status: this.snapshot.modelId ? 'ready' : 'idle',
       statusMessage: `Ready on ${this.snapshot.device.toUpperCase()}`,
@@ -316,6 +378,7 @@ class AIEngineManager {
   }
 
   dispose(): void {
+    this.clearInterruptWatchdog();
     if (this.worker) {
       this.worker.terminate();
       this.worker = null;

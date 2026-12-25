@@ -5,15 +5,6 @@ import type {
   SourceLink,
 } from '../types';
 import { RESPONSE_STYLES } from '../config/models';
-import {
-  looksLikeCodingQuery,
-  looksLikeMathQuery,
-  solveMathQuery,
-} from './mathEngine';
-import {
-  findBestKnowledgeMatch,
-  saveToLocalKnowledge,
-} from './knowledgeBase';
 import { performWebSearch, shouldTriggerWebSearch } from './webSearch';
 import { aiEngine } from './aiEngine';
 import { detectMalayalam } from './sanitizer';
@@ -28,10 +19,34 @@ export interface OrchestratorResult {
   sourceType: ChatMessage['sourceType'];
   sources?: SourceLink[];
   stopped: boolean;
-  knowledgeMatchScore?: number;
-  knowledgeSource?: 'local' | 'shared';
 }
 
+function quickLooksLikeMath(input: string): boolean {
+  const s = input.toLowerCase();
+  return (
+    /^\s*-?\d[\d,\s.]*[+\-*/^%×÷]\s*-?\d/.test(s) ||
+    /\b(calculate|solve|equation|percentage|fraction|algebra|quadratic|average|mean|sequence|pattern|sqrt|simplify|sum\s+of)\b/.test(
+      s
+    ) ||
+    /\d+\s*%\s*of\s*[\d,]+/.test(s) ||
+    /^[a-z0-9\s+\-*/^().=]+$/.test(s.trim()) && /[=+\-*/^]/.test(s) && /\d/.test(s)
+  );
+}
+
+function quickLooksLikeCoding(input: string): boolean {
+  const s = input.toLowerCase();
+  return (
+    /```/.test(s) ||
+    /\b(code|function|javascript|typescript|python|java|rust|react|html|css|sql|bug|debug|error|algorithm|api|regex|loop|array|async|promise)\b/.test(
+      s
+    )
+  );
+}
+
+/**
+ * Compact system prompt (~25-40 tokens) so small browser models prefill 3-4x faster
+ * and follow chat stop tokens reliably.
+ */
 function buildSystemPrompt(params: {
   style: ResponseStyleId;
   displayName: string;
@@ -41,29 +56,21 @@ function buildSystemPrompt(params: {
   const styleCfg =
     RESPONSE_STYLES.find((s) => s.id === params.style) ?? RESPONSE_STYLES[0];
 
-  const lines = [
-    'You are Open GPT, a helpful, honest, public AI assistant running directly in the user’s browser.',
-    `Response style instruction: ${styleCfg.instruction}`,
-    'Format responses cleanly using Markdown (headings, bold, lists, tables, code blocks with language tags, and LaTeX math when useful).',
-    'Never fabricate facts, citations, URLs, or search results. If you are unsure, say so clearly.',
-  ];
+  const parts = [`You are Open GPT, a helpful AI assistant. ${styleCfg.instruction}`];
 
   if (params.displayName.trim()) {
-    lines.push(`The user prefers to be called "${params.displayName.trim()}". Use their name naturally only when warm and appropriate.`);
+    parts.push(`User name: ${params.displayName.trim()}.`);
   }
 
   if (params.isMalayalam) {
-    lines.push('The user is communicating in Malayalam. Respond clearly and naturally in Malayalam (keeping technical terms or code in English when helpful).');
+    parts.push('Reply naturally in Malayalam.');
   }
 
   if (params.searchContext) {
-    lines.push(
-      'Use the verified public information below to ground your response accurately. Do not invent additional URLs or facts beyond what is verified:\n\n' +
-        params.searchContext
-    );
+    parts.push(`Verified context:\n${params.searchContext}`);
   }
 
-  return lines.join('\n\n');
+  return parts.join(' ');
 }
 
 export async function runAssistantPipeline(
@@ -74,8 +81,6 @@ export async function runAssistantPipeline(
     style: ResponseStyleId;
     displayName: string;
     webSearchEnabled: boolean;
-    knowledgeEnabled: boolean;
-    autoSaveKnowledge: boolean;
     temperature: number;
     maxTokens: number;
     isCancelled: () => boolean;
@@ -86,22 +91,10 @@ export async function runAssistantPipeline(
   const { prompt, style } = params;
   const isMl = detectMalayalam(prompt);
 
-  // Step 1: Dedicated deterministic math & logical engine (100% exact!)
-  if (looksLikeMathQuery(prompt)) {
+  // Step 1: Exact deterministic math & logic engine (lazy-loaded so mathjs never slows homepage!)
+  if (quickLooksLikeMath(prompt)) {
     callbacks.onPhase('calculating', 'Checking the calculation...');
-    const mathSol = solveMathQuery(prompt, style);
-    if (mathSol) {
-      callbacks.onPhase('calculating', 'Working through the steps...');
-      // Smooth quick reveal for natural polish
-      callbacks.onPartialUpdate(mathSol.markdown, { sourceType: 'math' });
-      return {
-        content: mathSol.markdown,
-        sourceType: 'math',
-        stopped: false,
-      };
-    }
-  } else {
-    // Also try silent exact detection for plain expressions like "15*24"
+    const { solveMathQuery } = await import('./mathEngine');
     const mathSol = solveMathQuery(prompt, style);
     if (mathSol) {
       callbacks.onPhase('calculating', 'Working through the steps...');
@@ -118,34 +111,7 @@ export async function runAssistantPipeline(
     return { content: '', sourceType: 'llm', stopped: true };
   }
 
-  // Step 2: Check local encrypted knowledge & shared curated public knowledge
-  if (params.knowledgeEnabled && !params.forceWebSearch) {
-    callbacks.onPhase('checking-knowledge', 'Understanding your question...');
-    const match = await findBestKnowledgeMatch(prompt);
-    if (match && !match.expired && style === 'balanced') {
-      const originLabel = match.entry.origin === 'shared' ? 'shared' : 'local';
-      callbacks.onPartialUpdate(match.entry.answer, {
-        sourceType: 'knowledge',
-        sources: match.entry.sources,
-        knowledgeMatchScore: match.score,
-        knowledgeSource: originLabel,
-      });
-      return {
-        content: match.entry.answer,
-        sourceType: 'knowledge',
-        sources: match.entry.sources,
-        stopped: false,
-        knowledgeMatchScore: match.score,
-        knowledgeSource: originLabel,
-      };
-    }
-  }
-
-  if (params.isCancelled()) {
-    return { content: '', sourceType: 'llm', stopped: true };
-  }
-
-  // Step 3: Live public web search when toggled & relevant
+  // Step 2: Live public web search when enabled and relevant
   let searchContext = '';
   let sources: SourceLink[] = [];
   let searchNotice = '';
@@ -162,7 +128,6 @@ export async function runAssistantPipeline(
       searchContext = searchRes.contextText;
       sources = searchRes.sources;
 
-      // Exact live weather data can be answered immediately with verified figures
       if (searchRes.directAnswerMarkdown) {
         callbacks.onPartialUpdate(searchRes.directAnswerMarkdown, {
           sourceType: 'search',
@@ -186,11 +151,11 @@ export async function runAssistantPipeline(
     return { content: '', sourceType: 'llm', stopped: true };
   }
 
-  // Step 4: Real browser-based open-weight LLM inference (WebGPU / WASM)
-  if (looksLikeCodingQuery(prompt)) {
+  // Step 3: Real browser-based open-weight LLM inference (WebGPU q4 / WASM q4)
+  if (quickLooksLikeCoding(prompt)) {
     callbacks.onPhase('coding', 'Understanding your code...');
   } else {
-    callbacks.onPhase('thinking', 'Analyzing the information...');
+    callbacks.onPhase('thinking', 'Preparing your response...');
   }
 
   const systemContent = buildSystemPrompt({
@@ -200,13 +165,13 @@ export async function runAssistantPipeline(
     isMalayalam: isMl,
   });
 
-  // Trim conversation history safely to fit small-model context windows smoothly
+  // Compact history window (last 4 messages, trimmed) for faster browser prefill
   const recentHistory = params.history
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content.trim().length > 0)
-    .slice(-6)
+    .slice(-4)
     .map((m) => ({
       role: m.role as 'user' | 'assistant',
-      content: m.content.slice(0, 1200),
+      content: m.content.slice(0, 500),
     }));
 
   const llmMessages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
@@ -216,8 +181,7 @@ export async function runAssistantPipeline(
   ];
 
   let streamed = '';
-  const sourceType: ChatMessage['sourceType'] =
-    sources.length > 0 ? 'hybrid' : 'llm';
+  const sourceType: ChatMessage['sourceType'] = sources.length > 0 ? 'hybrid' : 'llm';
 
   try {
     const result = await aiEngine.generate({
@@ -225,37 +189,23 @@ export async function runAssistantPipeline(
       messages: llmMessages,
       maxNewTokens: params.maxTokens,
       temperature: params.temperature,
+      onResetOutput: () => {
+        streamed = '';
+        callbacks.onPhase('thinking', 'Switching to clean CPU engine...');
+        callbacks.onPartialUpdate('', { sourceType, sources });
+      },
       onToken: (token) => {
         if (params.isCancelled()) return;
         streamed += token;
         callbacks.onPhase(
-          looksLikeCodingQuery(prompt) ? 'coding' : 'generating',
-          looksLikeCodingQuery(prompt) ? 'Preparing the solution...' : 'Preparing your response...'
+          quickLooksLikeCoding(prompt) ? 'coding' : 'generating',
+          quickLooksLikeCoding(prompt) ? 'Preparing the solution...' : 'Preparing your response...'
         );
         callbacks.onPartialUpdate(streamed, { sourceType, sources });
       },
     });
 
     const finalContent = ((result.text || streamed) + (result.interrupted ? '' : searchNotice)).trim();
-
-    // Auto-save helpful grounded factual answers locally for faster future reuse
-    if (
-      !result.interrupted &&
-      params.autoSaveKnowledge &&
-      sources.length > 0 &&
-      finalContent.length >= 60
-    ) {
-      saveToLocalKnowledge({
-        question: prompt,
-        answer: finalContent,
-        sources,
-        tags: ['web-learned'],
-        origin: 'local',
-        expiresInDays: 30,
-      }).catch(() => {
-        // non-fatal background save
-      });
-    }
 
     return {
       content: finalContent || streamed,
@@ -264,8 +214,6 @@ export async function runAssistantPipeline(
       stopped: result.interrupted || params.isCancelled(),
     };
   } catch (err) {
-    // If real LLM download/init fails while we DO have verified search snippets,
-    // surface the real verified snippets honestly rather than failing completely.
     if (sources.length > 0) {
       const fallbackText = [
         'Here is verified information retrieved from public sources:',
@@ -274,7 +222,7 @@ export async function runAssistantPipeline(
         '',
         `> *The local AI model could not finish initializing (${
           err instanceof Error ? err.message : 'unavailable'
-        }). Showing retrieved facts directly without fabricating extra text.*`,
+        }). Showing retrieved facts directly.*`,
       ].join('\n\n');
       return {
         content: fallbackText,

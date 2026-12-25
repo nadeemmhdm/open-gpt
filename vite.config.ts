@@ -2,8 +2,6 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-// Relative base ensures the app works both on root domains and
-// GitHub Pages project subpaths (e.g. https://<user>.github.io/open-gpt/).
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
@@ -19,19 +17,10 @@ export default defineConfig({
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
+        // Keep react lightweight; allow lazy dynamic imports (mathjs, MarkdownRenderer,
+        // SettingsModal, ReportModal) to split into separate on-demand chunks for faster homepage load!
         manualChunks: {
           'react-vendor': ['react', 'react-dom'],
-          'markdown-vendor': [
-            'react-markdown',
-            'remark-gfm',
-            'remark-math',
-            'rehype-katex',
-            'rehype-raw',
-            'rehype-sanitize',
-            'katex',
-            'highlight.js',
-          ],
-          'math-vendor': ['mathjs'],
         },
       },
     },

@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import type { ChatMessage, ProcessingPhase } from '../types';
-import { MarkdownRenderer } from './MarkdownRenderer';
 import { OpenGptLogo } from './OpenGptLogo';
 import { sanitizeUrl } from '../services/sanitizer';
+
+const LazyMarkdownRenderer = lazy(() =>
+  import('./MarkdownRenderer').then((m) => ({ default: m.MarkdownRenderer }))
+);
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -33,7 +36,6 @@ const SOURCE_BADGES: Record<
   { icon: string; label: string }
 > = {
   math: { icon: 'bx-calculator', label: 'Exact math engine' },
-  knowledge: { icon: 'bx-book-bookmark', label: 'Knowledge base' },
   search: { icon: 'bx-globe', label: 'Public web info' },
   hybrid: { icon: 'bxs-magic-wand', label: 'Local AI + public sources' },
   llm: { icon: 'bx-chip', label: 'On-device AI' },
@@ -90,7 +92,6 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       </div>
 
       <div className="min-w-0 flex-1">
-        {/* Top metadata row */}
         <div className="flex flex-wrap items-center gap-2 mb-1">
           <span className="font-display font-semibold text-xs text-[var(--text-primary)]">
             Open GPT
@@ -99,8 +100,6 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[var(--bg-muted)] text-[var(--text-secondary)]">
               <i className={`bx ${badge.icon} text-xs text-[var(--accent)]`} aria-hidden="true" />
               {badge.label}
-              {message.knowledgeSource === 'shared' ? ' · Shared' : ''}
-              {message.knowledgeSource === 'local' ? ' · Saved' : ''}
             </span>
           )}
           {message.status === 'stopped' && (
@@ -114,7 +113,6 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           </span>
         </div>
 
-        {/* Loading contextual status while empty streaming */}
         {isStreamingThis && !message.content.trim() && (
           <div className="py-2">
             <div className="inline-flex items-center gap-2.5 text-sm text-[var(--text-secondary)]">
@@ -131,7 +129,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                       ? 'Looking for relevant information...'
                       : processingPhase === 'coding'
                         ? 'Understanding your code...'
-                        : 'Understanding your question...')}
+                        : 'Preparing your response...')}
               </span>
             </div>
             <div className="mt-3 space-y-2 max-w-md" aria-hidden="true">
@@ -141,7 +139,6 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           </div>
         )}
 
-        {/* Error state */}
         {message.status === 'error' ? (
           <div className="p-3.5 rounded-2xl border border-[var(--danger)]/30 bg-red-500/8 text-sm text-[var(--text-primary)]">
             <div className="flex items-start gap-2">
@@ -165,12 +162,19 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         ) : (
           message.content.trim().length > 0 && (
             <div className="text-[var(--text-primary)]">
-              <MarkdownRenderer content={message.content} streaming={isStreamingThis} />
+              <Suspense
+                fallback={
+                  <div className="whitespace-pre-wrap text-[0.95rem] leading-relaxed">
+                    {message.content}
+                  </div>
+                }
+              >
+                <LazyMarkdownRenderer content={message.content} streaming={isStreamingThis} />
+              </Suspense>
             </div>
           )
         )}
 
-        {/* Verified Source Links */}
         {message.sources && message.sources.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
             {message.sources.map((src, idx) => {
@@ -193,7 +197,6 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           </div>
         )}
 
-        {/* Response Actions Bar */}
         <div
           className={`mt-2 flex flex-wrap items-center gap-1 transition-opacity ${
             isLatestAssistant || isStreamingThis
@@ -224,12 +227,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                     icon="bx-refresh"
                     label="Regenerate"
                     onClick={() => onRegenerate(message)}
+                    disabled={isGenerating}
                   />
                   {message.sourceType !== 'math' && (
                     <ActionBtn
                       icon="bx-play-circle"
                       label="Continue"
                       onClick={() => onContinue(message)}
+                      disabled={isGenerating}
                     />
                   )}
                   <ActionBtn
@@ -265,6 +270,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   icon="bx-revision"
                   label="Retry"
                   onClick={() => onRetry(message)}
+                  disabled={isGenerating}
                 />
               )}
             </>
@@ -280,18 +286,22 @@ interface ActionBtnProps {
   label: string;
   onClick: () => void;
   active?: boolean;
+  disabled?: boolean;
 }
 
-const ActionBtn: React.FC<ActionBtnProps> = ({ icon, label, onClick, active }) => (
+const ActionBtn: React.FC<ActionBtnProps> = ({ icon, label, onClick, active, disabled }) => (
   <button
     type="button"
     onClick={onClick}
+    disabled={disabled}
     title={label}
     aria-label={label}
-    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
-      active
-        ? 'bg-[var(--bg-muted)] text-[var(--text-primary)]'
-        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]'
+    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+      disabled
+        ? 'opacity-40 cursor-not-allowed text-[var(--text-muted)]'
+        : active
+          ? 'bg-[var(--bg-muted)] text-[var(--text-primary)] cursor-pointer'
+          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] cursor-pointer'
     }`}
   >
     <i className={`bx ${icon} text-[15px]`} aria-hidden="true" />

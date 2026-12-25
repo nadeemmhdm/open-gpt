@@ -1,9 +1,4 @@
-import type {
-  Conversation,
-  KnowledgeEntry,
-  KnowledgeReport,
-  UserPreferences,
-} from '../types';
+import type { AnswerReport, Conversation, UserPreferences } from '../types';
 import { DEFAULT_MODEL_ID } from '../config/models';
 
 const DB_NAME = 'open-gpt-secure-db';
@@ -26,10 +21,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   modelId: DEFAULT_MODEL_ID,
   defaultStyle: 'balanced',
   webSearchEnabled: true,
-  knowledgeEnabled: true,
-  autoSaveKnowledge: true,
-  temperature: 0.7,
-  maxTokens: 768,
+  temperature: 0.4,
+  maxTokens: 384,
 };
 
 function isCryptoAvailable(): boolean {
@@ -76,8 +69,6 @@ async function getOrCreateKey(): Promise<CryptoKey> {
 
     if (existing) return existing;
 
-    // Non-extractable AES-GCM 256-bit key generated uniquely in this browser.
-    // Never hardcoded, never exported to JS strings or network requests.
     const newKey = await crypto.subtle.generateKey(
       { name: 'AES-GCM', length: 256 },
       false,
@@ -155,7 +146,7 @@ export async function getStorageSecurityStatus(): Promise<{
       algorithm: 'Unavailable',
       keyExtractable: false,
       description:
-        'Web Crypto API or IndexedDB is unavailable in this browser context (for example, restricted private mode). Data will stay in memory for this session only.',
+        'Web Crypto API or IndexedDB is unavailable in this browser context. Data will stay in memory for this session only.',
     };
   }
   return {
@@ -163,7 +154,7 @@ export async function getStorageSecurityStatus(): Promise<{
     algorithm: 'AES-GCM (256-bit)',
     keyExtractable: false,
     description:
-      'Local chats, preferences, display name, and saved knowledge are encrypted at rest inside IndexedDB using a unique, non-extractable Web Crypto key stored in this browser. Note: client-side encryption protects stored records from casual inspection, not from malicious browser extensions or compromised same-origin scripts.',
+      'Local chats, preferences, display name, and feedback reports are encrypted at rest inside IndexedDB using a unique, non-extractable Web Crypto key stored in this browser. Note: client-side encryption protects stored records from casual inspection, not from malicious browser extensions or compromised same-origin scripts.',
   };
 }
 
@@ -187,21 +178,12 @@ export async function saveConversations(conversations: Conversation[]): Promise<
   await writeEncrypted('conversations', conversations);
 }
 
-export async function loadLocalKnowledge(): Promise<KnowledgeEntry[]> {
-  const saved = await readEncrypted<KnowledgeEntry[]>('local-knowledge');
+export async function loadReports(): Promise<AnswerReport[]> {
+  const saved = await readEncrypted<AnswerReport[]>('reports');
   return Array.isArray(saved) ? saved : [];
 }
 
-export async function saveLocalKnowledge(entries: KnowledgeEntry[]): Promise<void> {
-  await writeEncrypted('local-knowledge', entries);
-}
-
-export async function loadReports(): Promise<KnowledgeReport[]> {
-  const saved = await readEncrypted<KnowledgeReport[]>('reports');
-  return Array.isArray(saved) ? saved : [];
-}
-
-export async function saveReports(reports: KnowledgeReport[]): Promise<void> {
+export async function saveReports(reports: AnswerReport[]): Promise<void> {
   await writeEncrypted('reports', reports);
 }
 

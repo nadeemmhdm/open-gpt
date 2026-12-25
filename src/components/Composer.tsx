@@ -16,8 +16,6 @@ interface ComposerProps {
   onStyleChange: (style: ResponseStyleId) => void;
   webSearchEnabled: boolean;
   onToggleWebSearch: () => void;
-  knowledgeEnabled: boolean;
-  onToggleKnowledge: () => void;
   centered?: boolean;
   placeholder?: string;
 }
@@ -36,8 +34,6 @@ export const Composer: React.FC<ComposerProps> = ({
   onStyleChange,
   webSearchEnabled,
   onToggleWebSearch,
-  knowledgeEnabled,
-  onToggleKnowledge,
   centered = false,
   placeholder = 'Ask anything — math, code, ideas, or മലയാളം...',
 }) => {
@@ -48,7 +44,6 @@ export const Composer: React.FC<ComposerProps> = ({
   const activeStyle = RESPONSE_STYLES.find((s) => s.id === style) ?? RESPONSE_STYLES[0];
   const hasText = value.trim().length > 0;
 
-  // Auto-resize multiline textarea smoothly
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -84,7 +79,6 @@ export const Composer: React.FC<ComposerProps> = ({
 
   return (
     <div className={`w-full ${centered ? 'max-w-2xl mx-auto' : 'max-w-3xl mx-auto'}`}>
-      {/* Pending Queue Chips */}
       {queue.length > 0 && (
         <div
           className="mb-2 flex flex-col gap-1.5 animate-fade-slide"
@@ -115,7 +109,6 @@ export const Composer: React.FC<ComposerProps> = ({
         </div>
       )}
 
-      {/* Main Composer Card */}
       <div className="glass-panel rounded-3xl shadow-[var(--shadow-md)] focus-within:border-[var(--accent)]/60 focus-within:shadow-[var(--shadow-lg)] transition-all">
         <div className="px-4 pt-3.5 pb-1.5">
           <textarea
@@ -134,10 +127,8 @@ export const Composer: React.FC<ComposerProps> = ({
           />
         </div>
 
-        {/* Controls Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2.5 pt-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            {/* Response Style Selector */}
             <div ref={styleMenuRef} className="relative">
               <button
                 type="button"
@@ -194,7 +185,6 @@ export const Composer: React.FC<ComposerProps> = ({
               )}
             </div>
 
-            {/* Web Search Toggle */}
             <button
               type="button"
               onClick={onToggleWebSearch}
@@ -213,29 +203,8 @@ export const Composer: React.FC<ComposerProps> = ({
               <i className="bx bx-globe text-sm" aria-hidden="true" />
               <span className="hidden sm:inline">Search</span>
             </button>
-
-            {/* Knowledge Base Toggle */}
-            <button
-              type="button"
-              onClick={onToggleKnowledge}
-              aria-pressed={knowledgeEnabled}
-              title={
-                knowledgeEnabled
-                  ? 'Reuse verified local & shared knowledge'
-                  : 'Knowledge base reuse is paused'
-              }
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                knowledgeEnabled
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                  : 'bg-[var(--bg-muted)]/60 text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <i className="bx bx-book-bookmark text-sm" aria-hidden="true" />
-              <span className="hidden sm:inline">Knowledge</span>
-            </button>
           </div>
 
-          {/* Right Action Cluster: Send / Queue / Stop / Force Send */}
           <div className="flex items-center gap-1.5">
             {isGenerating ? (
               <>
@@ -264,7 +233,7 @@ export const Composer: React.FC<ComposerProps> = ({
                     <button
                       type="button"
                       onClick={onForceSend}
-                      title="Force Send: stop current response (preserving partial text) and send immediately (Ctrl+Enter)"
+                      title="Force Send: stop current response and send immediately (Ctrl+Enter)"
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--force)] hover:bg-[var(--force-hover)] text-white shadow-[var(--shadow-sm)] transition-all active:scale-95 cursor-pointer"
                     >
                       <i className="bx bx-fast-forward text-base" aria-hidden="true" />
@@ -305,7 +274,6 @@ export const Composer: React.FC<ComposerProps> = ({
         </div>
       </div>
 
-      {/* Subtle footer hint */}
       <p className="mt-2 text-center text-[11px] text-[var(--text-muted)]">
         Runs locally in your browser · Verify important facts ·{' '}
         <span className="hidden sm:inline">Enter to send, Shift+Enter for new line</span>

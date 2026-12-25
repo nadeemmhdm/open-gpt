@@ -1,12 +1,11 @@
 import type { ModelOption, ResponseStyleId } from '../types';
 
 export const REPO_URL = 'https://github.com/nadeemmhdm/open-gpt';
-export const REPO_OWNER = 'nadeemmhdm';
-export const REPO_NAME = 'open-gpt';
 
 /**
  * Verified open-weight ONNX models published by onnx-community on Hugging Face.
- * All weights download directly into the visitor's browser and are cached locally.
+ * Uses `q4` (4-bit weights, fp32 compute) on WebGPU by default to prevent
+ * half-precision (q4f16) activation NaN / garbled-token bugs on Windows/Intel/AMD GPUs.
  */
 export const MODEL_CATALOG: ModelOption[] = [
   {
@@ -15,11 +14,11 @@ export const MODEL_CATALOG: ModelOption[] = [
     shortName: 'Qwen 2.5 0.5B',
     sizeLabel: '~380 MB',
     approxBytes: 380 * 1024 * 1024,
-    defaultDtypeWebGPU: 'q4f16',
+    defaultDtypeWebGPU: 'q4',
     defaultDtypeWasm: 'q4',
     description:
       'Best everyday balance of speed, reasoning, coding, and multilingual support (including English & Malayalam).',
-    strengths: ['Fast startup', 'Multilingual', 'Coding & Q&A'],
+    strengths: ['Fast & clean', 'Multilingual', 'Coding & Q&A'],
     multilingual: true,
     recommended: true,
   },
@@ -29,11 +28,11 @@ export const MODEL_CATALOG: ModelOption[] = [
     shortName: 'SmolLM2 360M',
     sizeLabel: '~240 MB',
     approxBytes: 240 * 1024 * 1024,
-    defaultDtypeWebGPU: 'q4f16',
+    defaultDtypeWebGPU: 'q4',
     defaultDtypeWasm: 'q4',
     description:
-      'Ultra-lightweight model ideal for mobile devices, slower connections, and instant English responses.',
-    strengths: ['Smallest download', 'Low memory', 'Quick chat'],
+      'Ultra-lightweight model ideal for mobile devices, slower connections, and the fastest English replies.',
+    strengths: ['Smallest download', 'Fastest speed', 'Low memory'],
     multilingual: false,
   },
   {
@@ -42,7 +41,7 @@ export const MODEL_CATALOG: ModelOption[] = [
     shortName: 'Qwen 2.5 1.5B',
     sizeLabel: '~1.05 GB',
     approxBytes: 1050 * 1024 * 1024,
-    defaultDtypeWebGPU: 'q4f16',
+    defaultDtypeWebGPU: 'q4',
     defaultDtypeWasm: 'q4',
     description:
       'Strongest reasoning, deeper coding help, creative writing, and richer Malayalam fluency. Recommended on desktop WebGPU.',
@@ -69,8 +68,7 @@ export const RESPONSE_STYLES: ResponseStyleConfig[] = [
     shortLabel: 'Balanced',
     icon: 'bx-slider-alt',
     description: 'Clear, natural, well-structured answer.',
-    instruction:
-      'Provide a clear, accurate, well-structured answer with clean formatting when helpful.',
+    instruction: 'Answer clearly and concisely.',
   },
   {
     id: 'direct',
@@ -78,8 +76,7 @@ export const RESPONSE_STYLES: ResponseStyleConfig[] = [
     shortLabel: 'Direct',
     icon: 'bx-bolt-circle',
     description: 'Short, exact answer with minimal filler.',
-    instruction:
-      'Give a direct, concise answer right away. Keep it brief and avoid unnecessary elaboration.',
+    instruction: 'Give a very brief, direct answer.',
   },
   {
     id: 'detailed',
@@ -87,8 +84,7 @@ export const RESPONSE_STYLES: ResponseStyleConfig[] = [
     shortLabel: 'Detailed',
     icon: 'bx-book-open',
     description: 'Thorough explanation with context and examples.',
-    instruction:
-      'Provide a comprehensive, well-organized explanation covering key nuances, background context, and concrete examples.',
+    instruction: 'Explain thoroughly with examples.',
   },
   {
     id: 'step-by-step',
@@ -96,8 +92,7 @@ export const RESPONSE_STYLES: ResponseStyleConfig[] = [
     shortLabel: 'Steps',
     icon: 'bx-list-ol',
     description: 'Numbered logical walkthrough from start to finish.',
-    instruction:
-      'Break the answer down into clear, numbered steps in logical order so the reader can follow every stage effortlessly.',
+    instruction: 'Explain in numbered steps.',
   },
   {
     id: 'beginner',
@@ -105,8 +100,7 @@ export const RESPONSE_STYLES: ResponseStyleConfig[] = [
     shortLabel: 'Simple',
     icon: 'bx-bulb',
     description: 'Plain language with everyday analogies.',
-    instruction:
-      'Explain in very simple, friendly everyday language suitable for a complete beginner. Avoid jargon or define it immediately, and use a helpful analogy.',
+    instruction: 'Explain simply for a beginner.',
   },
   {
     id: 'bullets',
@@ -114,8 +108,7 @@ export const RESPONSE_STYLES: ResponseStyleConfig[] = [
     shortLabel: 'Bullets',
     icon: 'bx-list-ul',
     description: 'Scannable summary of key takeaways.',
-    instruction:
-      'Respond primarily using crisp, scannable bullet points with bold key phrases.',
+    instruction: 'Answer using concise bullet points.',
   },
   {
     id: 'professional',
@@ -123,8 +116,7 @@ export const RESPONSE_STYLES: ResponseStyleConfig[] = [
     shortLabel: 'Pro',
     icon: 'bx-briefcase-alt-2',
     description: 'Executive, polished, precise tone.',
-    instruction:
-      'Use a polished, objective, professional tone suitable for workplace communication or formal documentation.',
+    instruction: 'Use a concise, professional tone.',
   },
 ];
 
@@ -164,7 +156,7 @@ export const QUICK_ACTION_CARDS: QuickActionCard[] = [
     title: 'Write Code',
     subtitle: 'Generate, explain & debug cleanly',
     icon: 'bx-code-alt',
-    prompt: 'Write a clean TypeScript debounce function with explanation and usage example.',
+    prompt: 'Write a clean TypeScript debounce function with a short example.',
     style: 'balanced',
     accent: '#2563EB',
   },
@@ -210,8 +202,8 @@ export function formatGreeting(displayName: string, templateIndex?: number): str
 
 export function getTimeSubtitle(): string {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Private, open-weight AI running right in your browser — fresh start for your morning.';
-  if (hour < 17) return 'Private, open-weight AI running right in your browser — no login, no server required.';
-  if (hour < 21) return 'Private, open-weight AI running right in your browser — ready for evening deep dives.';
-  return 'Private, open-weight AI running right in your browser — quiet, fast, and always local.';
+  if (hour < 12) return 'Fast, private open-weight AI running right in your browser — fresh start for your morning.';
+  if (hour < 17) return 'Fast, private open-weight AI running right in your browser — no login, no server required.';
+  if (hour < 21) return 'Fast, private open-weight AI running right in your browser — ready for evening deep dives.';
+  return 'Fast, private open-weight AI running right in your browser — quiet, fast, and always local.';
 }

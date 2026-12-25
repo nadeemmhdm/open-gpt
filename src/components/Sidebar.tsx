@@ -13,7 +13,6 @@ interface SidebarProps {
   onRenameConversation: (id: string, title: string) => void;
   onDeleteConversation: (id: string) => void;
   onClearAll: () => void;
-  onOpenKnowledge: () => void;
   onOpenSettings: (tab?: 'general' | 'privacy' | 'security' | 'about') => void;
   displayName: string;
   themeMode: ThemeMode;
@@ -32,7 +31,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onRenameConversation,
   onDeleteConversation,
   onClearAll,
-  onOpenKnowledge,
   onOpenSettings,
   displayName,
   resolvedTheme,
@@ -68,7 +66,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Mobile backdrop */}
       {open && (
         <div
           className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] lg:hidden animate-fade-in"
@@ -86,7 +83,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }`}
       >
         <div className="flex flex-col h-full w-[276px]">
-          {/* Header */}
           <div className="flex items-center justify-between px-3.5 pt-3.5 pb-2.5">
             <button
               type="button"
@@ -110,7 +106,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           </div>
 
-          {/* New Chat button */}
           <div className="px-3 mb-2">
             <button
               type="button"
@@ -128,7 +123,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           </div>
 
-          {/* Search history */}
           <div className="px-3 mb-2">
             <div className="relative">
               <i
@@ -146,7 +140,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           </div>
 
-          {/* Conversation list */}
           <div className="flex-1 overflow-y-auto custom-scroll px-2.5 pb-2">
             <div className="flex items-center justify-between px-2 py-1.5">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -276,20 +269,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
 
-          {/* Bottom utilities */}
           <div className="p-2.5 border-t border-[var(--border-subtle)] space-y-1">
-            <button
-              type="button"
-              onClick={() => {
-                onOpenKnowledge();
-                onCloseMobile();
-              }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors cursor-pointer"
-            >
-              <i className="bx bx-book-bookmark text-base text-[var(--accent)]" aria-hidden="true" />
-              Knowledge Base
-            </button>
-
             <button
               type="button"
               onClick={() => {
