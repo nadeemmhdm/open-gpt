@@ -12,12 +12,12 @@
     "test": "node --experimental-strip-types tests/mathEngine.test.ts"
   },
   "dependencies": {
-    "@huggingface/transformers": "^3.4.0",
+    "@huggingface/transformers": "^4.3.2",
     "boxicons": "^2.1.4",
     "dompurify": "^3.2.4",
     "highlight.js": "^11.11.1",
-    "katex": "^0.16.21",
-    "mathjs": "^14.2.1",
+    "katex": "^0.18.2",
+    "mathjs": "^15.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-markdown": "^9.0.3",
