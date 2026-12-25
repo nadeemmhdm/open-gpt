@@ -18,6 +18,7 @@ import {
 import { aiEngine, type EngineSnapshot } from './services/aiEngine';
 import { runAssistantPipeline } from './services/orchestrator';
 import { generateId, sanitizeDisplayName } from './services/sanitizer';
+import { WEBSITE_URL } from './config/models';
 import { useResolvedTheme } from './hooks/useTheme';
 import { Sidebar } from './components/Sidebar';
 import { HomeView } from './components/HomeView';
@@ -564,6 +565,9 @@ export const App: React.FC = () => {
   };
 
   const handleNewChat = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
     if (isGenerating) stopActiveGeneration();
     setActiveConvId(null);
     setComposerValue('');
@@ -572,6 +576,9 @@ export const App: React.FC = () => {
 
   const handleSelectConversation = useCallback(
     (id: string) => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
       const target = conversationsRef.current.find((c) => c.id === id);
       if (!target) return;
       if (isGenerating && activeRunConvRef.current !== id) {
@@ -718,16 +725,20 @@ export const App: React.FC = () => {
   };
 
   const handleShare = async (msg: ChatMessage) => {
-    const text = `${msg.content}\n\n— Generated locally with Open Lite (Open GPT)`;
+    const textWithLink = `${msg.content}\n\n— Open GPT (Open Lite)\n${WEBSITE_URL}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Open GPT Response', text });
+        await navigator.share({
+          title: 'Open GPT — Open Lite',
+          text: `${msg.content}\n\n— Open GPT (Open Lite)`,
+          url: WEBSITE_URL,
+        });
         return;
       } catch {
         // fallback to clipboard
       }
     }
-    await handleCopy(text);
+    await handleCopy(textWithLink);
   };
 
   const handleReport = (assistantMsg: ChatMessage) => {

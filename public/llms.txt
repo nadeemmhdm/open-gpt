@@ -1,0 +1,19 @@
+# Open GPT
+
+> Free, public, privacy-first AI assistant powered by **Open Lite**, running directly in the visitor's browser via WebGPU and WebAssembly. Hosted statically on GitHub Pages with no login, no account, and no backend server.
+
+## URLs
+- Live App: https://nadeemmhdm.github.io/open-gpt/
+- Source Code: https://github.com/nadeemmhdm/open-gpt
+- Privacy Policy: https://github.com/nadeemmhdm/open-gpt/blob/main/PRIVACY.md
+- Security Policy: https://github.com/nadeemmhdm/open-gpt/blob/main/SECURITY.md
+
+## Capabilities
+- Conversational AI powered by Open Lite (English & Malayalam)
+- Exact deterministic math solver (arithmetic, percentages, fractions, linear & quadratic equations, number patterns)
+- Coding help, debugging, syntax-highlighted code blocks
+- 7 response styles (Balanced, Direct, Detailed, Step-by-step, Beginner-friendly, Bullet points, Professional)
+- Built-in voice read-aloud (Speak button)
+- Live public web search (Wikipedia EN/ML, Open-Meteo weather, DuckDuckGo Instant Answer)
+- Local encrypted chat history (Web Crypto AES-GCM) with 30-day auto-delete
+- Message editing & in-place resend, in-place regenerate, message queue with edit & Force Send

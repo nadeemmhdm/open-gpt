@@ -1,7 +1,7 @@
-import React, { Component, Suspense, lazy, useState } from 'react';
+import React, { Component, Suspense, lazy, useEffect, useState } from 'react';
 import type { ChatMessage, ProcessingPhase } from '../types';
 import { OpenGptLogo } from './OpenGptLogo';
-import { sanitizeUrl } from '../services/sanitizer';
+import { detectMalayalam, sanitizeUrl } from '../services/sanitizer';
 
 const LazyMarkdownRenderer = lazy(() =>
   import('./MarkdownRenderer').then((m) => ({ default: m.MarkdownRenderer }))
@@ -33,6 +33,24 @@ class MarkdownErrorBoundary extends Component<
     }
     return this.props.children;
   }
+}
+
+/**
+ * Converts Markdown/LaTeX assistant text into clean natural speech text
+ * so the browser reads answers smoothly instead of saying "asterisk" or "backtick".
+ */
+function toSpeakableText(markdown: string): string {
+  return markdown
+    .replace(/```[\s\S]*?```/g, ' Code snippet omitted. ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\$\$[\s\S]*?\$\$/g, ' Equation. ')
+    .replace(/\$([^$]+)\$/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/[*_~>|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 interface MessageBubbleProps {
@@ -87,13 +105,58 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   onRetry,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [isEditingUser, setIsEditingUser] = useState(false);
   const [editedText, setEditedText] = useState(message.content);
+
+  // Stop speech cleanly if this message unmounts while speaking
+  useEffect(() => {
+    return () => {
+      if (isSpeaking && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [isSpeaking]);
 
   const handleCopy = () => {
     onCopy(message.content);
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
+  };
+
+  const handleToggleSpeak = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const synth = window.speechSynthesis;
+
+    if (isSpeaking) {
+      synth.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+
+    const speakText = toSpeakableText(message.content);
+    if (!speakText) return;
+
+    synth.cancel();
+    const utterance = new SpeechSynthesisUtterance(speakText);
+    const isMl = detectMalayalam(speakText);
+    utterance.lang = isMl ? 'ml-IN' : 'en-US';
+    utterance.rate = 1.0;
+
+    const voices = synth.getVoices();
+    const preferredVoice = isMl
+      ? voices.find((v) => v.lang.toLowerCase().startsWith('ml'))
+      : voices.find((v) => v.lang.toLowerCase() === 'en-us' || v.lang.toLowerCase() === 'en-gb') ??
+        voices.find((v) => v.lang.toLowerCase().startsWith('en'));
+    if (preferredVoice) {
+      utterance.voice = preferredVoice;
+    }
+
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+
+    setIsSpeaking(true);
+    synth.speak(utterance);
   };
 
   if (message.role === 'user') {
@@ -193,6 +256,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   const isStreamingThis = message.status === 'streaming' && isGenerating;
   const badge = message.sourceType ? SOURCE_BADGES[message.sourceType] : null;
+  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   return (
     <article
@@ -313,7 +377,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
 
         <div
           className={`mt-2 flex flex-wrap items-center gap-1 transition-opacity ${
-            isLatestAssistant || isStreamingThis
+            isLatestAssistant || isStreamingThis || isSpeaking || message.feedback
               ? 'opacity-100'
               : 'opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100'
           }`}
@@ -332,6 +396,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             <>
               {message.content.trim().length > 0 && (
                 <>
+                  {canSpeak && (
+                    <ActionBtn
+                      icon={isSpeaking ? 'bx-stop-circle text-[var(--accent)]' : 'bx-volume-full'}
+                      label={isSpeaking ? 'Stop speaking' : 'Speak'}
+                      onClick={handleToggleSpeak}
+                      active={isSpeaking}
+                    />
+                  )}
                   <ActionBtn
                     icon={copied ? 'bx-check text-emerald-500' : 'bx-copy'}
                     label={copied ? 'Copied' : 'Copy'}
@@ -351,9 +423,13 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                       disabled={isGenerating}
                     />
                   )}
+
+                  {/* Like & Dislike: Icon only by default; text appears ONLY when clicked/active */}
                   <ActionBtn
                     icon={message.feedback === 'like' ? 'bxs-like text-[var(--accent)]' : 'bx-like'}
                     label="Helpful"
+                    iconOnly={message.feedback !== 'like'}
+                    alwaysShowLabel={message.feedback === 'like'}
                     onClick={() => onFeedback(message.id, 'like')}
                     active={message.feedback === 'like'}
                   />
@@ -364,9 +440,12 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                         : 'bx-dislike'
                     }
                     label="Not helpful"
+                    iconOnly={message.feedback !== 'dislike'}
+                    alwaysShowLabel={message.feedback === 'dislike'}
                     onClick={() => onFeedback(message.id, 'dislike')}
                     active={message.feedback === 'dislike'}
                   />
+
                   <ActionBtn
                     icon="bx-flag"
                     label="Report"
@@ -401,15 +480,26 @@ interface ActionBtnProps {
   onClick: () => void;
   active?: boolean;
   disabled?: boolean;
+  iconOnly?: boolean;
+  alwaysShowLabel?: boolean;
 }
 
-const ActionBtn: React.FC<ActionBtnProps> = ({ icon, label, onClick, active, disabled }) => (
+const ActionBtn: React.FC<ActionBtnProps> = ({
+  icon,
+  label,
+  onClick,
+  active,
+  disabled,
+  iconOnly = false,
+  alwaysShowLabel = false,
+}) => (
   <button
     type="button"
     onClick={onClick}
     disabled={disabled}
     title={label}
     aria-label={label}
+    aria-pressed={active}
     className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-colors ${
       disabled
         ? 'opacity-40 cursor-not-allowed text-[var(--text-muted)]'
@@ -419,6 +509,8 @@ const ActionBtn: React.FC<ActionBtnProps> = ({ icon, label, onClick, active, dis
     }`}
   >
     <i className={`bx ${icon} text-[15px]`} aria-hidden="true" />
-    <span className="hidden md:inline">{label}</span>
+    {!iconOnly && (
+      <span className={alwaysShowLabel ? 'inline' : 'hidden md:inline'}>{label}</span>
+    )}
   </button>
 );
