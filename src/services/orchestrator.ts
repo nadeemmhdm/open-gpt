@@ -51,37 +51,70 @@ function getIdentityReply(input: string, style: ResponseStyleId): string | null 
   const s = input.toLowerCase().trim().replace(/[?.!,]+$/g, '');
   const isMl = detectMalayalam(input);
 
+  const asksDeveloper =
+    /\b(your|you|youre|u|this\s+(platform|app|site|website|ai|bot|model))\s+(developer|creator|maker|founder|owner|author|builder)(\s+name)?\b/.test(s) ||
+    /\b(developer|creator|maker|founder|owner|author)(\s+name)?\s+of\s+(you|this|open\s*gpt|open\s*lite)\b/.test(s) ||
+    /^(developer|creator|maker|founder|owner)\s*(name)?$/.test(s) ||
+    /\bwho\s+(developed|created|built|made|owns|founded)\s+(you|this|open\s*gpt|open\s*lite)\b/.test(s);
+
+  const asksPlatform =
+    /\b(platform|website|site|app)\s+name\b/.test(s) ||
+    /\bwhat\s+(is\s+)?this\s+(platform|website|site|app)\b/.test(s) ||
+    /(പ്ലാറ്റ്ഫോം|ഡെവലപ്പർ|നിർമ്മിച്ച|ഉണ്ടാക്കിയ)/.test(input);
+
   const asksModelName =
     /\b(what|which)\s+(ai\s+)?model(\s+name)?\s+(are\s+you|is\s+this|do\s+you\s+use|you\s+use|is\s+it)\b/.test(s) ||
     /\b(your|this)\s+(ai\s+)?model(\s+name)?\b/.test(s) ||
     /\bmodel\s+name\b/.test(s) ||
     /\b(which|what)\s+ai\s+are\s+you\b/.test(s) ||
-    /\bwho\s+(are\s+you|made\s+you|built\s+you|created\s+you)\b/.test(s) ||
+    /\bwho\s+(are\s+you|made\s+you|built\s+you|created\s+you|developed\s+you)\b/.test(s) ||
     /\bwhat\s+is\s+your\s+name\b/.test(s) ||
     /\bare\s+you\s+(an?\s+)?(open\s*ai|chatgpt|qwen|llama|claude|gemini)\b/.test(s) ||
     /(നീ\s*ആരാണ്|ഏത്\s*മോഡൽ|മോഡൽ\s*പേര്|നിന്റെ\s*പേര്)/.test(input);
 
-  if (!asksModelName) return null;
+  if (!asksDeveloper && !asksPlatform && !asksModelName) return null;
+
+  if (asksDeveloper || asksPlatform) {
+    if (isMl) {
+      if (style === 'direct') {
+        return 'ഈ പ്ലാറ്റ്ഫോമിന്റെ പേര് **Open GPT** എന്നാണ്. ഇത് വികസിപ്പിച്ചത് **Nadeem (nadeemmhdm)** ആണ്, ഇതിൽ പ്രവർത്തിക്കുന്നത് **Open Lite** (**Open AI**) മോഡലാണ്.';
+      }
+      return 'ഈ പ്ലാറ്റ്ഫോമിന്റെ പേര് **Open GPT** എന്നാണ് — **Open Lite** (**Open AI** മോഡൽ) ഉപയോഗിച്ച് പ്രവർത്തിക്കുന്ന ഒരു പബ്ലിക് ഇൻ-ബ്രൗസർ AI അസിസ്റ്റന്റ്. ഇത് **Nadeem (`nadeemmhdm`)** വികസിപ്പിച്ച് പരിപാലിക്കുന്ന ഓപ്പൺ-സോഴ്സ് പ്രൊജക്റ്റാണ്.';
+    }
+    if (style === 'direct') {
+      return 'This platform is **Open GPT**, developed by **Nadeem** (`nadeemmhdm`), powered by the **Open Lite** (**Open AI**) model.';
+    }
+    if (style === 'bullets') {
+      return [
+        '- **Platform name:** Open GPT',
+        '- **Developer:** Nadeem (`nadeemmhdm`)',
+        '- **AI Model:** Open Lite (Open AI model)',
+        '- **Website:** https://nadeemmhdm.github.io/open-gpt/',
+      ].join('\n');
+    }
+    return 'This platform is **Open GPT**, developed and maintained by **Nadeem** (`nadeemmhdm`). It runs **Open Lite**, an **Open AI** model, directly inside your browser — free, private, and with no login required.';
+  }
 
   if (isMl) {
     if (style === 'direct') {
-      return 'ഞാൻ **Open AI** മോഡലായ **Open Lite** ആണ്.';
+      return 'ഞാൻ **Open GPT** പ്ലാറ്റ്ഫോമിലെ **Open Lite** (**Open AI**) മോഡലാണ്.';
     }
-    return 'ഞാൻ **Open Lite** എന്ന **Open AI** മോഡലാണ് — നിങ്ങളുടെ ചോദ്യങ്ങൾക്ക് മറുപടി നൽകാനും, കണക്കുകൾ ചെയ്യാനും, കോഡിംഗ് സഹായിക്കാനും, എഴുത്തുകൾ തയ്യാറാക്കാനും നിങ്ങളുടെ ബ്രൗസറിൽ തന്നെ പ്രവർത്തിക്കുന്ന ഒരു AI അസിസ്റ്റന്റ്.';
+    return 'ഞാൻ **Open GPT** പ്ലാറ്റ്ഫോമിൽ പ്രവർത്തിക്കുന്ന **Open Lite** എന്ന **Open AI** മോഡലാണ് — ചോദ്യങ്ങൾക്ക് മറുപടി നൽകാനും, കണക്കുകൾ ചെയ്യാനും, കോഡിംഗ് സഹായിക്കാനും, എഴുത്തുകൾ തയ്യാറാക്കാനും ബ്രൗസറിൽ തന്നെ പ്രവർത്തിക്കുന്ന AI അസിസ്റ്റന്റ്.';
   }
 
   if (style === 'direct') {
-    return 'I am **Open Lite**, an **Open AI** model.';
+    return 'I am **Open Lite**, an **Open AI** model on **Open GPT**.';
   }
   if (style === 'bullets') {
     return [
       'I am an **Open AI** model.',
       '- **Model name:** Open Lite',
-      '- **Assistant:** Open GPT',
+      '- **Platform:** Open GPT',
+      '- **Developer:** Nadeem (`nadeemmhdm`)',
       '- **Runs:** Directly in your browser with no login required',
     ].join('\n');
   }
-  return 'I am **Open Lite**, an **Open AI** model powering Open GPT. I can help you with questions, math, coding, writing, translation, and Malayalam or English conversations — running right in your browser.';
+  return 'I am **Open Lite**, an **Open AI** model powering **Open GPT**. I can help you with questions, math, coding, writing, translation, and Malayalam or English conversations — running right in your browser.';
 }
 
 /**
@@ -97,7 +130,7 @@ function buildSystemPrompt(params: {
     RESPONSE_STYLES.find((s) => s.id === params.style) ?? RESPONSE_STYLES[0];
 
   const parts = [
-    `You are Open Lite, an Open AI model inside Open GPT. If asked about your identity or model name, always state that you are Open Lite, an Open AI model. ${styleCfg.instruction}`,
+    `You are Open Lite, an Open AI model on the Open GPT platform (developed by Nadeem / nadeemmhdm). Never claim to be ChatGPT, Qwen, or created by Alibaba. ${styleCfg.instruction}`,
   ];
 
   if (params.displayName.trim()) {

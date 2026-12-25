@@ -53,19 +53,19 @@ export const EngineStatusBar: React.FC<EngineStatusBarProps> = ({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] border border-[var(--border-subtle)] text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] border border-[var(--border-subtle)] text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-colors cursor-pointer"
         aria-expanded={open}
         aria-haspopup="menu"
-        title="Select local open-weight AI model"
+        title="Select Open Lite AI model"
       >
         <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} aria-hidden="true" />
-        <span className="hidden sm:inline truncate max-w-[140px]">{currentModel.shortName}</span>
-        <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wide bg-[var(--accent-soft)] text-[var(--accent)]">
+        <span className="truncate max-w-[92px] sm:max-w-[140px]">{currentModel.shortName}</span>
+        <span className="px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide bg-[var(--accent-soft)] text-[var(--accent)] shrink-0">
           {snapshot.status === 'loading'
             ? `${snapshot.overallProgress}%`
             : deviceBadge}
         </span>
-        <i className={`bx bx-chevron-down text-sm text-[var(--text-muted)] transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        <i className={`bx bx-chevron-down text-sm text-[var(--text-muted)] transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 
       {open && (

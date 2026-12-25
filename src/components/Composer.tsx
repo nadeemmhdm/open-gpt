@@ -200,8 +200,8 @@ export const Composer: React.FC<ComposerProps> = ({
         </div>
       )}
 
-      <div className="glass-panel rounded-3xl shadow-[var(--shadow-md)] focus-within:border-[var(--accent)]/60 focus-within:shadow-[var(--shadow-lg)] transition-all">
-        <div className="px-4 pt-3.5 pb-1.5">
+      <div className="glass-panel rounded-3xl shadow-[var(--shadow-md)] focus-within:border-[var(--accent)]/70 focus-within:ring-2 focus-within:ring-[var(--accent-soft)] focus-within:shadow-[var(--shadow-lg)] transition-all">
+        <div className="px-4 pt-3 pb-1">
           <textarea
             ref={textareaRef}
             rows={centered ? 2 : 1}
@@ -214,7 +214,7 @@ export const Composer: React.FC<ComposerProps> = ({
                 : placeholder
             }
             aria-label="Message Open GPT"
-            className="w-full resize-none bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] text-[0.95rem] leading-relaxed outline-none max-h-[180px] custom-scroll"
+            className="w-full resize-none bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] text-[0.95rem] leading-relaxed outline-none focus:outline-none focus-visible:outline-none max-h-[180px] custom-scroll"
           />
         </div>
 

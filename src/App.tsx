@@ -797,7 +797,7 @@ export const App: React.FC = () => {
   }, [activeConversation]);
 
   return (
-    <div className="flex h-full w-full overflow-hidden ambient-canvas">
+    <div className="flex h-[100dvh] w-full overflow-hidden ambient-canvas">
       <Sidebar
         conversations={conversations}
         activeId={activeConvId}
@@ -838,14 +838,14 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={handleNewChat}
-                className="hidden sm:inline-flex items-center gap-1.5 cursor-pointer"
+                className="inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                 aria-label="Open GPT home"
               >
-                <OpenGptLogo size={26} showWordmark active={isGenerating} />
+                <OpenGptLogo size={24} showWordmark={!activeConversation} active={isGenerating} />
               </button>
             )}
             {activeConversation && (
-              <h2 className="text-sm font-semibold text-[var(--text-primary)] truncate max-w-[160px] sm:max-w-xs ml-1">
+              <h2 className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] truncate max-w-[115px] sm:max-w-xs ml-0.5">
                 {activeConversation.title}
               </h2>
             )}

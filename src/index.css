@@ -94,6 +94,7 @@ html,
 body,
 #root {
   height: 100%;
+  height: 100dvh;
   margin: 0;
   padding: 0;
 }
@@ -130,10 +131,15 @@ body {
   font-family: var(--font-mono);
 }
 
-/* Accessible focus rings */
+/* Accessible focus rings (skip bare inner composer textarea whose card shows focus-within) */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+textarea.outline-none:focus-visible,
+input.outline-none:focus-visible {
+  outline: none;
 }
 
 /* Custom sleek scrollbars */
