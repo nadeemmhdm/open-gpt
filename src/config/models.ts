@@ -24,7 +24,7 @@ export const MODEL_CATALOG: ModelOption[] = [
     recommended: true,
   },
   {
-    id: 'onnx-community/SmolLM2-360M-Instruct',
+    id: 'HuggingFaceTB/SmolLM2-360M-Instruct',
     name: 'Open Lite Mini (Fastest)',
     shortName: 'Open Lite Mini',
     sizeLabel: '~240 MB',

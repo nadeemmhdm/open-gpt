@@ -219,10 +219,20 @@ export async function getStorageSecurityStatus(): Promise<{
   };
 }
 
+const LEGACY_MODEL_ID_MAP: Record<string, string> = {
+  'onnx-community/SmolLM2-360M-Instruct': 'HuggingFaceTB/SmolLM2-360M-Instruct',
+  'onnx-community/SmolLM2-135M-Instruct': 'HuggingFaceTB/SmolLM2-135M-Instruct',
+};
+
 export async function loadPreferences(): Promise<UserPreferences> {
   const saved = await readEncrypted<Partial<UserPreferences>>('preferences');
   if (!saved) return { ...DEFAULT_PREFERENCES };
-  return { ...DEFAULT_PREFERENCES, ...saved };
+  const merged = { ...DEFAULT_PREFERENCES, ...saved };
+  if (merged.modelId && LEGACY_MODEL_ID_MAP[merged.modelId]) {
+    merged.modelId = LEGACY_MODEL_ID_MAP[merged.modelId];
+    await writeEncrypted('preferences', merged);
+  }
+  return merged;
 }
 
 export async function savePreferences(prefs: UserPreferences): Promise<void> {
