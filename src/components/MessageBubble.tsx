@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Component, Suspense, lazy, useState } from 'react';
 import type { ChatMessage, ProcessingPhase } from '../types';
 import { OpenGptLogo } from './OpenGptLogo';
 import { sanitizeUrl } from '../services/sanitizer';
@@ -7,6 +7,34 @@ const LazyMarkdownRenderer = lazy(() =>
   import('./MarkdownRenderer').then((m) => ({ default: m.MarkdownRenderer }))
 );
 
+class MarkdownErrorBoundary extends Component<
+  { fallbackText: string; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { fallbackText: string; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+  componentDidUpdate(prevProps: { fallbackText: string }) {
+    if (prevProps.fallbackText !== this.props.fallbackText && this.state.hasError) {
+      this.setState({ hasError: false });
+    }
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed">
+          {this.props.fallbackText}
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 interface MessageBubbleProps {
   message: ChatMessage;
   isLatestAssistant: boolean;
@@ -14,6 +42,7 @@ interface MessageBubbleProps {
   processingPhase: ProcessingPhase;
   statusText: string;
   onCopy: (content: string) => void;
+  onEditUserMessage: (message: ChatMessage, newContent: string) => void;
   onRegenerate: (message: ChatMessage) => void;
   onContinue: (message: ChatMessage) => void;
   onStop: () => void;
@@ -37,8 +66,8 @@ const SOURCE_BADGES: Record<
 > = {
   math: { icon: 'bx-calculator', label: 'Exact math engine' },
   search: { icon: 'bx-globe', label: 'Public web info' },
-  hybrid: { icon: 'bxs-magic-wand', label: 'Local AI + public sources' },
-  llm: { icon: 'bx-chip', label: 'On-device AI' },
+  hybrid: { icon: 'bxs-magic-wand', label: 'Open Lite + public sources' },
+  llm: { icon: 'bx-chip', label: 'Open Lite' },
 };
 
 export const MessageBubble: React.FC<MessageBubbleProps> = ({
@@ -48,6 +77,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   processingPhase,
   statusText,
   onCopy,
+  onEditUserMessage,
   onRegenerate,
   onContinue,
   onStop,
@@ -57,6 +87,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   onRetry,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [isEditingUser, setIsEditingUser] = useState(false);
+  const [editedText, setEditedText] = useState(message.content);
 
   const handleCopy = () => {
     onCopy(message.content);
@@ -65,15 +97,95 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   };
 
   if (message.role === 'user') {
+    const handleSaveResend = (e?: React.FormEvent) => {
+      e?.preventDefault();
+      const trimmed = editedText.trim();
+      if (!trimmed) return;
+      setIsEditingUser(false);
+      onEditUserMessage(message, trimmed);
+    };
+
     return (
-      <article className="flex justify-end animate-fade-slide" aria-label="User message">
-        <div className="max-w-[85%] sm:max-w-[75%]">
-          <div className="px-4 py-3 rounded-2xl rounded-br-md bg-[var(--bg-user-bubble)] text-[var(--text-on-accent)] shadow-[var(--shadow-sm)] text-[0.95rem] leading-relaxed whitespace-pre-wrap break-words">
-            {message.content}
-          </div>
-          <div className="mt-1 flex justify-end text-[11px] text-[var(--text-muted)] pr-1">
-            {formatTime(message.timestamp)}
-          </div>
+      <article className="flex justify-end animate-fade-slide group" aria-label="User message">
+        <div className="max-w-[88%] sm:max-w-[78%] w-full flex flex-col items-end">
+          {isEditingUser ? (
+            <form
+              onSubmit={handleSaveResend}
+              className="w-full rounded-2xl bg-[var(--bg-surface)] border border-[var(--accent)] p-3 shadow-[var(--shadow-md)]"
+            >
+              <textarea
+                autoFocus
+                rows={3}
+                value={editedText}
+                onChange={(e) => setEditedText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setIsEditingUser(false);
+                    setEditedText(message.content);
+                  }
+                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    handleSaveResend();
+                  }
+                }}
+                aria-label="Edit your message"
+                className="w-full resize-y bg-transparent text-sm text-[var(--text-primary)] leading-relaxed outline-none"
+              />
+              <div className="mt-2.5 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditingUser(false);
+                    setEditedText(message.content);
+                  }}
+                  className="px-3 py-1.5 rounded-xl text-xs font-medium bg-[var(--bg-muted)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!editedText.trim()}
+                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--text-on-accent)] disabled:opacity-45 cursor-pointer"
+                >
+                  <i className="bx bx-send text-sm" aria-hidden="true" />
+                  Save &amp; Resend
+                </button>
+              </div>
+            </form>
+          ) : (
+            <>
+              <div className="px-4 py-3 rounded-2xl rounded-br-md bg-[var(--bg-user-bubble)] text-[var(--text-on-accent)] shadow-[var(--shadow-sm)] text-[0.95rem] leading-relaxed whitespace-pre-wrap break-words">
+                {message.content}
+              </div>
+              <div className="mt-1 flex items-center gap-2 pr-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditedText(message.content);
+                    setIsEditingUser(true);
+                  }}
+                  title="Edit and resend message"
+                  aria-label="Edit and resend message"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer"
+                >
+                  <i className="bx bx-edit-alt text-sm" aria-hidden="true" />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  title="Copy message"
+                  aria-label="Copy message"
+                  className="inline-flex items-center p-0.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer"
+                >
+                  <i className={`bx ${copied ? 'bx-check text-emerald-500' : 'bx-copy'} text-sm`} aria-hidden="true" />
+                </button>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  {formatTime(message.timestamp)}
+                </span>
+              </div>
+            </>
+          )}
         </div>
       </article>
     );
@@ -146,7 +258,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               <div>
                 <p className="font-medium text-[var(--danger)]">Could not generate a response</p>
                 <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                  {message.errorMessage || 'An unexpected error occurred while running the local AI model.'}
+                  {message.errorMessage || 'An unexpected error occurred while running Open Lite.'}
                 </p>
                 <button
                   type="button"
@@ -162,15 +274,17 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         ) : (
           message.content.trim().length > 0 && (
             <div className="text-[var(--text-primary)]">
-              <Suspense
-                fallback={
-                  <div className="whitespace-pre-wrap text-[0.95rem] leading-relaxed">
-                    {message.content}
-                  </div>
-                }
-              >
-                <LazyMarkdownRenderer content={message.content} streaming={isStreamingThis} />
-              </Suspense>
+              <MarkdownErrorBoundary fallbackText={message.content}>
+                <Suspense
+                  fallback={
+                    <div className="whitespace-pre-wrap text-[0.95rem] leading-relaxed">
+                      {message.content}
+                    </div>
+                  }
+                >
+                  <LazyMarkdownRenderer content={message.content} streaming={isStreamingThis} />
+                </Suspense>
+              </MarkdownErrorBoundary>
             </div>
           )
         )}

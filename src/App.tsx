@@ -62,7 +62,6 @@ export const App: React.FC = () => {
     aiEngine.getSnapshot()
   );
 
-  // Lazy modals
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'general' | 'privacy' | 'security' | 'about'>(
     'general'
@@ -86,10 +85,12 @@ export const App: React.FC = () => {
   const endOfChatRef = useRef<HTMLDivElement>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const shouldAutoScrollRef = useRef(true);
+  const hydratedRef = useRef(false);
 
   queueRef.current = queue;
   conversationsRef.current = conversations;
   preferencesRef.current = preferences;
+  hydratedRef.current = hydrated;
 
   const resolvedTheme = useResolvedTheme(preferences.theme);
 
@@ -110,18 +111,27 @@ export const App: React.FC = () => {
     return unsub;
   }, []);
 
+  // Load encrypted preferences & auto-prune chats older than 30 days
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
-        const [loadedPrefs, loadedConvs] = await Promise.all([
+        const [loadedPrefs, convResult] = await Promise.all([
           loadPreferences(),
           loadConversations(),
         ]);
         if (!mounted) return;
         setPreferences(loadedPrefs);
         setActiveStyle(loadedPrefs.defaultStyle);
-        setConversations(loadedConvs);
+        setConversations(convResult.conversations);
+        if (convResult.removedCount > 0) {
+          notify(
+            `Auto-deleted ${convResult.removedCount} chat${
+              convResult.removedCount === 1 ? '' : 's'
+            } older than 30 days.`,
+            'info'
+          );
+        }
       } catch {
         // continue with fresh defaults
       } finally {
@@ -131,25 +141,46 @@ export const App: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     if (!hydrated) return;
     savePreferences(preferences).catch(() => {});
   }, [preferences, hydrated]);
 
+  // Debounced save during streaming + immediate flush on unload so history is never lost
   useEffect(() => {
     if (!hydrated) return;
     const timer = setTimeout(() => {
       saveConversations(conversations).catch(() => {});
-    }, 320);
+    }, 220);
     return () => clearTimeout(timer);
   }, [conversations, hydrated]);
+
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (hydratedRef.current) {
+        saveConversations(conversationsRef.current).catch(() => {});
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, []);
 
   const activeConversation = useMemo(
     () => conversations.find((c) => c.id === activeConvId) ?? null,
     [conversations, activeConvId]
   );
+
+  // Scroll smoothly when switching conversations or adding messages
+  useEffect(() => {
+    if (!activeConvId) return;
+    shouldAutoScrollRef.current = true;
+    const raf = requestAnimationFrame(() => {
+      endOfChatRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [activeConvId]);
 
   useEffect(() => {
     if (shouldAutoScrollRef.current) {
@@ -229,8 +260,10 @@ export const App: React.FC = () => {
 
   /**
    * Core generation runner.
-   * When `replaceMessageId` is supplied (Regenerate / Retry), the clicked assistant
-   * message is removed and regenerated IN THE EXACT SAME position — never appended.
+   * Supports:
+   *  - normal send / continuing an existing conversation
+   *  - in-place Regenerate / Retry (`replaceMessageId`)
+   *  - in-place Edit & Resend (`editUserMessageId` — deletes that turn's AI reply & regenerates right there!)
    */
   const executePrompt = useCallback(
     async (opts: {
@@ -240,6 +273,7 @@ export const App: React.FC = () => {
       targetConvId?: string | null;
       skipUserMessage?: boolean;
       replaceMessageId?: string;
+      editUserMessageId?: string;
       historyOverride?: ChatMessage[];
       forceWebSearch?: boolean;
       drainQueueAfter?: boolean;
@@ -249,14 +283,14 @@ export const App: React.FC = () => {
 
       const runId = generateId('run');
       cancelTokenRef.current = { cancelled: false, runId };
-      if (!opts.replaceMessageId) {
+      if (!opts.replaceMessageId && !opts.editUserMessageId) {
         shouldAutoScrollRef.current = true;
       }
 
       let convId = opts.targetConvId ?? activeConvId;
       const now = Date.now();
       const userMsg: ChatMessage = {
-        id: generateId('msg-u'),
+        id: opts.editUserMessageId ?? generateId('msg-u'),
         role: 'user',
         content: cleanPrompt,
         timestamp: now,
@@ -295,8 +329,26 @@ export const App: React.FC = () => {
             .map((c) => {
               if (c.id !== convId) return c;
 
-              // IN-PLACE REGENERATE / RETRY: replace the clicked assistant bubble
-              // in the exact same position in the conversation!
+              // EDIT USER MESSAGE & RESEND:
+              // Replace edited user prompt in-place, DELETE its old AI reply,
+              // and stream the new AI reply directly in the EXACT same position!
+              if (opts.editUserMessageId) {
+                const userIdx = c.messages.findIndex((m) => m.id === opts.editUserMessageId);
+                if (userIdx !== -1) {
+                  const before = c.messages.slice(0, userIdx);
+                  const hasNextAssistant = c.messages[userIdx + 1]?.role === 'assistant';
+                  const after = c.messages.slice(hasNextAssistant ? userIdx + 2 : userIdx + 1);
+                  const nextTitle = userIdx === 0 ? createConversationTitle(cleanPrompt) : c.title;
+                  return {
+                    ...c,
+                    title: nextTitle,
+                    updatedAt: now,
+                    messages: [...before, userMsg, assistantMsg, ...after],
+                  };
+                }
+              }
+
+              // IN-PLACE REGENERATE / RETRY:
               if (opts.replaceMessageId) {
                 const targetIdx = c.messages.findIndex((m) => m.id === opts.replaceMessageId);
                 if (targetIdx !== -1) {
@@ -388,7 +440,7 @@ export const App: React.FC = () => {
             errorMessage:
               err instanceof Error
                 ? err.message
-                : 'Failed to run the local AI model. Check your connection or choose a smaller model.',
+                : 'Failed to run Open Lite. Check your connection or choose a smaller model.',
           });
         }
       } finally {
@@ -396,6 +448,11 @@ export const App: React.FC = () => {
           setIsGenerating(false);
           setProcessingPhase('idle');
           setStatusText('');
+
+          // Immediate flush persist on finish
+          setTimeout(() => {
+            saveConversations(conversationsRef.current).catch(() => {});
+          }, 40);
 
           if (opts.drainQueueAfter !== false && !stoppedByUser && queueRef.current.length > 0) {
             const [nextItem, ...rest] = queueRef.current;
@@ -448,8 +505,41 @@ export const App: React.FC = () => {
     };
     setQueue((prev) => [...prev, item]);
     setComposerValue('');
-    notify('Message queued — it will send automatically when done.', 'info');
+    notify('Message queued — edit, force send, or wait for auto-send.', 'info');
   }, [composerValue, activeStyle, preferences, notify]);
+
+  const handleEditQueueItem = useCallback(
+    (id: string, newPrompt: string) => {
+      const clean = newPrompt.trim();
+      if (!clean) return;
+      setQueue((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, prompt: clean } : item))
+      );
+      notify('Queued message updated.', 'success');
+    },
+    [notify]
+  );
+
+  const handleForceSendQueueItem = useCallback(
+    (id: string) => {
+      const target = queueRef.current.find((q) => q.id === id);
+      if (!target) return;
+      const convId = activeConvId;
+      setQueue((prev) => prev.filter((q) => q.id !== id));
+      stopActiveGeneration();
+      notify('Stopped previous response and sending queued message now.', 'info');
+      setTimeout(() => {
+        executePrompt({
+          prompt: target.prompt,
+          style: target.style,
+          webSearch: target.webSearch,
+          targetConvId: convId,
+          drainQueueAfter: true,
+        });
+      }, 60);
+    },
+    [activeConvId, stopActiveGeneration, executePrompt, notify]
+  );
 
   const handleForceSend = useCallback(() => {
     const text = composerValue.trim();
@@ -480,6 +570,21 @@ export const App: React.FC = () => {
     setQueue([]);
   };
 
+  const handleSelectConversation = useCallback(
+    (id: string) => {
+      const target = conversationsRef.current.find((c) => c.id === id);
+      if (!target) return;
+      if (isGenerating && activeRunConvRef.current !== id) {
+        stopActiveGeneration();
+      }
+      setActiveConvId(id);
+      setProcessingPhase('idle');
+      setStatusText('');
+      shouldAutoScrollRef.current = true;
+    },
+    [isGenerating, stopActiveGeneration]
+  );
+
   const handleDeleteConversation = (id: string) => {
     setConversations((prev) => prev.filter((c) => c.id !== id));
     if (activeConvId === id) {
@@ -504,9 +609,30 @@ export const App: React.FC = () => {
   };
 
   /**
-   * Regenerate removes the clicked assistant response and streams the new answer
-   * in the EXACT same location inside the conversation.
+   * Edit a sent user message, delete its old AI response, and regenerate the new AI
+   * response in the exact same area right beneath the edited user message.
    */
+  const handleEditUserMessage = (userMsg: ChatMessage, newContent: string) => {
+    if (!activeConversation) return;
+    if (isGenerating) stopActiveGeneration();
+
+    const userIdx = activeConversation.messages.findIndex((m) => m.id === userMsg.id);
+    if (userIdx < 0) return;
+    const historyBefore = activeConversation.messages.slice(0, userIdx);
+
+    setTimeout(() => {
+      executePrompt({
+        prompt: newContent,
+        style: activeStyle,
+        webSearch: preferences.webSearchEnabled,
+        targetConvId: activeConversation.id,
+        editUserMessageId: userMsg.id,
+        historyOverride: historyBefore,
+        drainQueueAfter: false,
+      });
+    }, 30);
+  };
+
   const handleRegenerate = (assistantMsg: ChatMessage) => {
     if (!activeConversation || isGenerating) return;
     const idx = activeConversation.messages.findIndex((m) => m.id === assistantMsg.id);
@@ -545,9 +671,6 @@ export const App: React.FC = () => {
     });
   };
 
-  /**
-   * Retry replaces the failed assistant bubble in-place cleanly.
-   */
   const handleRetry = (assistantMsg: ChatMessage) => {
     if (!activeConversation || isGenerating) return;
     const prompt = assistantMsg.promptForRetry;
@@ -588,14 +711,14 @@ export const App: React.FC = () => {
   const handleCopy = async (content: string) => {
     try {
       await navigator.clipboard.writeText(content);
-      notify('Response copied to clipboard.', 'success');
+      notify('Copied to clipboard.', 'success');
     } catch {
       notify('Clipboard access blocked by browser.', 'warning');
     }
   };
 
   const handleShare = async (msg: ChatMessage) => {
-    const text = `${msg.content}\n\n— Generated locally with Open GPT`;
+    const text = `${msg.content}\n\n— Generated locally with Open Lite (Open GPT)`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'Open GPT Response', text });
@@ -622,7 +745,7 @@ export const App: React.FC = () => {
   const handleExportData = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      app: 'Open GPT',
+      app: 'Open GPT (Open Lite)',
       conversations,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -673,11 +796,7 @@ export const App: React.FC = () => {
         }}
         onToggleCollapse={() => setSidebarOpen((v) => !v)}
         onNewChat={handleNewChat}
-        onSelectConversation={(id) => {
-          if (isGenerating) stopActiveGeneration();
-          setActiveConvId(id);
-          shouldAutoScrollRef.current = true;
-        }}
+        onSelectConversation={handleSelectConversation}
         onRenameConversation={handleRenameConversation}
         onDeleteConversation={handleDeleteConversation}
         onClearAll={handleClearAllChats}
@@ -732,7 +851,7 @@ export const App: React.FC = () => {
               onLoadModel={(modelId) => {
                 aiEngine
                   .ensureLoaded(modelId)
-                  .then(() => notify('Local AI model is loaded and ready!', 'success'))
+                  .then(() => notify('Open Lite is loaded and ready!', 'success'))
                   .catch((err) =>
                     notify(
                       err instanceof Error ? err.message : 'Model failed to load.',
@@ -786,6 +905,8 @@ export const App: React.FC = () => {
             onStop={stopActiveGeneration}
             isGenerating={isGenerating}
             queue={queue}
+            onEditQueueItem={handleEditQueueItem}
+            onForceSendQueueItem={handleForceSendQueueItem}
             onCancelQueueItem={handleCancelQueueItem}
             style={activeStyle}
             onStyleChange={setActiveStyle}
@@ -797,29 +918,37 @@ export const App: React.FC = () => {
         ) : (
           <>
             <div
+              key={activeConversation.id}
               ref={chatScrollRef}
               onScroll={handleChatScroll}
               className="flex-1 overflow-y-auto custom-scroll px-4 sm:px-6 py-6"
             >
               <div className="max-w-3xl mx-auto space-y-6 pb-4">
-                {activeConversation.messages.map((msg) => (
-                  <MessageBubble
-                    key={msg.id}
-                    message={msg}
-                    isLatestAssistant={msg.id === latestAssistantId}
-                    isGenerating={isGenerating}
-                    processingPhase={processingPhase}
-                    statusText={statusText}
-                    onCopy={handleCopy}
-                    onRegenerate={handleRegenerate}
-                    onContinue={handleContinue}
-                    onStop={stopActiveGeneration}
-                    onFeedback={handleFeedback}
-                    onReport={handleReport}
-                    onShare={handleShare}
-                    onRetry={handleRetry}
-                  />
-                ))}
+                {activeConversation.messages.length === 0 ? (
+                  <p className="text-center text-sm text-[var(--text-muted)] py-12">
+                    Continue typing below to chat in this conversation.
+                  </p>
+                ) : (
+                  activeConversation.messages.map((msg) => (
+                    <MessageBubble
+                      key={msg.id}
+                      message={msg}
+                      isLatestAssistant={msg.id === latestAssistantId}
+                      isGenerating={isGenerating}
+                      processingPhase={processingPhase}
+                      statusText={statusText}
+                      onCopy={handleCopy}
+                      onEditUserMessage={handleEditUserMessage}
+                      onRegenerate={handleRegenerate}
+                      onContinue={handleContinue}
+                      onStop={stopActiveGeneration}
+                      onFeedback={handleFeedback}
+                      onReport={handleReport}
+                      onShare={handleShare}
+                      onRetry={handleRetry}
+                    />
+                  ))
+                )}
                 <div ref={endOfChatRef} className="h-2" />
               </div>
             </div>
@@ -834,6 +963,8 @@ export const App: React.FC = () => {
                 onStop={stopActiveGeneration}
                 isGenerating={isGenerating}
                 queue={queue}
+                onEditQueueItem={handleEditQueueItem}
+                onForceSendQueueItem={handleForceSendQueueItem}
                 onCancelQueueItem={handleCancelQueueItem}
                 style={activeStyle}
                 onStyleChange={setActiveStyle}
@@ -841,6 +972,7 @@ export const App: React.FC = () => {
                 onToggleWebSearch={() =>
                   updatePreferences({ webSearchEnabled: !preferences.webSearchEnabled })
                 }
+                placeholder="Continue this chat..."
               />
             </div>
           </>

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import type { Conversation, ThemeMode } from '../types';
+import { CHAT_RETENTION_DAYS, getDaysRemaining } from '../services/storage';
 import { OpenGptLogo } from './OpenGptLogo';
 
 interface SidebarProps {
@@ -51,7 +52,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     );
   }, [conversations, searchQuery]);
 
-  const startRename = (c: Conversation) => {
+  const startRename = (c: Conversation, e: React.MouseEvent) => {
+    e.stopPropagation();
     setEditingId(c.id);
     setEditingTitle(c.title);
   };
@@ -186,13 +188,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {filtered.length === 0 ? (
               <div className="px-3 py-8 text-center text-xs text-[var(--text-muted)]">
                 <i className="bx bx-chat text-2xl opacity-45 mb-1.5 block" aria-hidden="true" />
-                {searchQuery ? 'No matching chats found.' : 'Your conversations appear here — encrypted locally.'}
+                {searchQuery
+                  ? 'No matching chats found.'
+                  : `Your conversations appear here and auto-delete after ${CHAT_RETENTION_DAYS} days.`}
               </div>
             ) : (
               <ul className="space-y-0.5">
                 {filtered.map((conv) => {
                   const isActive = conv.id === activeId;
                   const isEditing = editingId === conv.id;
+                  const daysLeft = getDaysRemaining(conv.updatedAt);
                   return (
                     <li key={conv.id} className="group relative">
                       {isEditing ? (
@@ -217,33 +222,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         </form>
                       ) : (
                         <div
-                          className={`flex items-center gap-1.5 rounded-xl px-2.5 py-2 transition-colors ${
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => {
+                            onSelectConversation(conv.id);
+                            onCloseMobile();
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onSelectConversation(conv.id);
+                              onCloseMobile();
+                            }
+                          }}
+                          title={`${conv.title} · Auto-deletes in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`}
+                          className={`flex items-center gap-1.5 rounded-xl px-2.5 py-2 transition-colors cursor-pointer ${
                             isActive
                               ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-sm)] border border-[var(--border-subtle)]'
                               : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] border border-transparent'
                           }`}
                         >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onSelectConversation(conv.id);
-                              onCloseMobile();
-                            }}
-                            className="flex-1 min-w-0 text-left flex items-center gap-2 cursor-pointer"
-                          >
-                            <i
-                              className={`bx bx-message-rounded-dots text-sm shrink-0 ${
-                                isActive ? 'text-[var(--accent)]' : 'opacity-60'
-                              }`}
-                              aria-hidden="true"
-                            />
-                            <span className="truncate text-xs font-medium">{conv.title}</span>
-                          </button>
+                          <i
+                            className={`bx bx-message-rounded-dots text-sm shrink-0 ${
+                              isActive ? 'text-[var(--accent)]' : 'opacity-60'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className="flex-1 min-w-0 truncate text-xs font-medium">
+                            {conv.title}
+                          </span>
 
-                          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+                          {daysLeft <= 5 && (
+                            <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-[var(--warning)] shrink-0 group-hover:hidden">
+                              {daysLeft}d
+                            </span>
+                          )}
+
+                          <div className="flex items-center gap-0.5 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto transition-opacity shrink-0">
                             <button
                               type="button"
-                              onClick={() => startRename(conv)}
+                              onClick={(e) => startRename(conv, e)}
                               aria-label="Rename conversation"
                               title="Rename"
                               className="p-1 rounded-md hover:bg-[var(--bg-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
@@ -252,7 +270,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             </button>
                             <button
                               type="button"
-                              onClick={() => onDeleteConversation(conv.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteConversation(conv.id);
+                              }}
                               aria-label="Delete conversation"
                               title="Delete"
                               className="p-1 rounded-md hover:bg-red-500/10 text-[var(--text-muted)] hover:text-[var(--danger)] cursor-pointer"
@@ -267,6 +288,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 })}
               </ul>
             )}
+
+            <p className="mt-3 px-2 text-[10px] text-[var(--text-muted)] flex items-center gap-1 opacity-80">
+              <i className="bx bx-time text-xs shrink-0" aria-hidden="true" />
+              Chats auto-delete after {CHAT_RETENTION_DAYS} days.
+            </p>
           </div>
 
           <div className="p-2.5 border-t border-[var(--border-subtle)] space-y-1">

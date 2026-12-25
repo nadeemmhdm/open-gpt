@@ -19,6 +19,8 @@ interface HomeViewProps {
   onStop: () => void;
   isGenerating: boolean;
   queue: QueueItem[];
+  onEditQueueItem: (id: string, newPrompt: string) => void;
+  onForceSendQueueItem: (id: string) => void;
   onCancelQueueItem: (id: string) => void;
   style: ResponseStyleId;
   onStyleChange: (s: ResponseStyleId) => void;
@@ -36,6 +38,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onStop,
   isGenerating,
   queue,
+  onEditQueueItem,
+  onForceSendQueueItem,
   onCancelQueueItem,
   style,
   onStyleChange,
@@ -83,6 +87,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           onStop={onStop}
           isGenerating={isGenerating}
           queue={queue}
+          onEditQueueItem={onEditQueueItem}
+          onForceSendQueueItem={onForceSendQueueItem}
           onCancelQueueItem={onCancelQueueItem}
           style={style}
           onStyleChange={onStyleChange}

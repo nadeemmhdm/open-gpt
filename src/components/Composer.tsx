@@ -11,6 +11,8 @@ interface ComposerProps {
   onStop: () => void;
   isGenerating: boolean;
   queue: QueueItem[];
+  onEditQueueItem: (id: string, newPrompt: string) => void;
+  onForceSendQueueItem: (id: string) => void;
   onCancelQueueItem: (id: string) => void;
   style: ResponseStyleId;
   onStyleChange: (style: ResponseStyleId) => void;
@@ -29,17 +31,23 @@ export const Composer: React.FC<ComposerProps> = ({
   onStop,
   isGenerating,
   queue,
+  onEditQueueItem,
+  onForceSendQueueItem,
   onCancelQueueItem,
   style,
   onStyleChange,
   webSearchEnabled,
   onToggleWebSearch,
   centered = false,
-  placeholder = 'Ask anything — math, code, ideas, or മലയാളം...',
+  placeholder = 'Ask Open Lite anything — math, code, ideas, or മലയാളം...',
 }) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const styleMenuRef = useRef<HTMLDivElement>(null);
   const [styleOpen, setStyleOpen] = useState(false);
+
+  // Inline queue item edit state
+  const [editingQueueId, setEditingQueueId] = useState<string | null>(null);
+  const [editingQueueText, setEditingQueueText] = useState('');
 
   const activeStyle = RESPONSE_STYLES.find((s) => s.id === style) ?? RESPONSE_STYLES[0];
   const hasText = value.trim().length > 0;
@@ -77,35 +85,118 @@ export const Composer: React.FC<ComposerProps> = ({
     }
   };
 
+  const startQueueEdit = (item: QueueItem) => {
+    setEditingQueueId(item.id);
+    setEditingQueueText(item.prompt);
+  };
+
+  const saveQueueEdit = () => {
+    if (editingQueueId && editingQueueText.trim()) {
+      onEditQueueItem(editingQueueId, editingQueueText.trim());
+    }
+    setEditingQueueId(null);
+    setEditingQueueText('');
+  };
+
   return (
     <div className={`w-full ${centered ? 'max-w-2xl mx-auto' : 'max-w-3xl mx-auto'}`}>
+      {/* Pending Queue Items with Edit, Force Send, and Cancel */}
       {queue.length > 0 && (
         <div
           className="mb-2 flex flex-col gap-1.5 animate-fade-slide"
           aria-live="polite"
           aria-label="Queued messages"
         >
-          {queue.map((item, idx) => (
-            <div
-              key={item.id}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)]/25 text-xs text-[var(--text-primary)]"
-            >
-              <i className="bx bx-time-five text-sm text-[var(--accent)] shrink-0" aria-hidden="true" />
-              <span className="font-semibold text-[var(--accent)] shrink-0">
-                Queued #{idx + 1}:
-              </span>
-              <span className="truncate flex-1">{item.prompt}</span>
-              <button
-                type="button"
-                onClick={() => onCancelQueueItem(item.id)}
-                className="p-0.5 rounded-md hover:bg-black/10 dark:hover:bg-white/10 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-                aria-label="Cancel queued message"
-                title="Cancel queued message"
+          {queue.map((item, idx) => {
+            const isEditing = editingQueueId === item.id;
+            return (
+              <div
+                key={item.id}
+                className="flex flex-wrap sm:flex-nowrap items-center gap-2 px-3 py-2 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)]/25 text-xs text-[var(--text-primary)]"
               >
-                <i className="bx bx-x text-base" aria-hidden="true" />
-              </button>
-            </div>
-          ))}
+                <i className="bx bx-time-five text-sm text-[var(--accent)] shrink-0" aria-hidden="true" />
+                <span className="font-semibold text-[var(--accent)] shrink-0">
+                  Queued #{idx + 1}:
+                </span>
+
+                {isEditing ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      saveQueueEdit();
+                    }}
+                    className="flex flex-1 min-w-[180px] items-center gap-1.5"
+                  >
+                    <input
+                      autoFocus
+                      type="text"
+                      value={editingQueueText}
+                      onChange={(e) => setEditingQueueText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          setEditingQueueId(null);
+                          setEditingQueueText('');
+                        }
+                      }}
+                      aria-label="Edit queued message"
+                      className="flex-1 px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--accent)] text-xs text-[var(--text-primary)] outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--text-on-accent)] text-[11px] font-semibold cursor-pointer"
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingQueueId(null);
+                        setEditingQueueText('');
+                      }}
+                      className="px-2 py-1 rounded-lg bg-[var(--bg-muted)] text-[var(--text-secondary)] text-[11px] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </form>
+                ) : (
+                  <>
+                    <span className="truncate flex-1 min-w-[100px]">{item.prompt}</span>
+                    <div className="flex items-center gap-1 shrink-0 ml-auto">
+                      <button
+                        type="button"
+                        onClick={() => startQueueEdit(item)}
+                        className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-[var(--bg-surface)]/80 hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] font-medium transition-colors cursor-pointer"
+                        aria-label="Edit queued message"
+                        title="Edit queued message"
+                      >
+                        <i className="bx bx-edit-alt text-sm" aria-hidden="true" />
+                        <span className="hidden sm:inline">Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onForceSendQueueItem(item.id)}
+                        className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-[var(--force)] hover:bg-[var(--force-hover)] text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                        aria-label="Force send queued message now"
+                        title="Stop current response and send this queued message immediately"
+                      >
+                        <i className="bx bx-fast-forward text-sm" aria-hidden="true" />
+                        <span className="hidden sm:inline">Force Send</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onCancelQueueItem(item.id)}
+                        className="p-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors cursor-pointer"
+                        aria-label="Cancel queued message"
+                        title="Remove from queue"
+                      >
+                        <i className="bx bx-x text-base" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -275,7 +366,7 @@ export const Composer: React.FC<ComposerProps> = ({
       </div>
 
       <p className="mt-2 text-center text-[11px] text-[var(--text-muted)]">
-        Runs locally in your browser · Verify important facts ·{' '}
+        Powered by Open Lite · Verify important facts ·{' '}
         <span className="hidden sm:inline">Enter to send, Shift+Enter for new line</span>
         <span className="sm:hidden">No login required</span>
       </p>

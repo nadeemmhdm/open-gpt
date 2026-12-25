@@ -7,6 +7,9 @@ const STORE_KEYS = 'crypto-keys';
 const STORE_DATA = 'encrypted-records';
 const MASTER_KEY_ID = 'aes-gcm-master-v1';
 
+export const CHAT_RETENTION_DAYS = 30;
+export const CHAT_RETENTION_MS = CHAT_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+
 interface EncryptedPayload {
   id: string;
   iv: number[];
@@ -24,6 +27,64 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   temperature: 0.4,
   maxTokens: 384,
 };
+
+/**
+ * Removes conversations whose last activity (updatedAt / createdAt) is older than 30 days.
+ * Also normalizes any stale `streaming` message left over from a closed tab into `stopped`.
+ */
+export function pruneExpiredConversations(conversations: Conversation[]): {
+  kept: Conversation[];
+  removedCount: number;
+} {
+  const cutoff = Date.now() - CHAT_RETENTION_MS;
+  const kept: Conversation[] = [];
+  let removedCount = 0;
+
+  for (const conv of conversations) {
+    if (!conv || typeof conv !== 'object' || !conv.id) {
+      removedCount++;
+      continue;
+    }
+    const lastActive = Number(conv.updatedAt || conv.createdAt || 0);
+    if (!lastActive || lastActive < cutoff) {
+      removedCount++;
+      continue;
+    }
+    const safeMessages = Array.isArray(conv.messages)
+      ? conv.messages
+          .filter((m) => m && typeof m === 'object' && typeof m.id === 'string')
+          .map((m) =>
+            m.status === 'streaming'
+              ? {
+                  ...m,
+                  status: 'stopped' as const,
+                  content:
+                    m.content && m.content.trim().length > 0
+                      ? m.content
+                      : '_Generation ended before completion._',
+                }
+              : m
+          )
+      : [];
+
+    kept.push({
+      ...conv,
+      title: typeof conv.title === 'string' && conv.title.trim() ? conv.title : 'Conversation',
+      createdAt: Number(conv.createdAt || lastActive),
+      updatedAt: lastActive,
+      messages: safeMessages,
+    });
+  }
+
+  kept.sort((a, b) => b.updatedAt - a.updatedAt);
+  return { kept, removedCount };
+}
+
+export function getDaysRemaining(updatedAt: number): number {
+  const elapsed = Date.now() - updatedAt;
+  const remainingMs = CHAT_RETENTION_MS - elapsed;
+  return Math.max(0, Math.ceil(remainingMs / (24 * 60 * 60 * 1000)));
+}
 
 function isCryptoAvailable(): boolean {
   return (
@@ -154,7 +215,7 @@ export async function getStorageSecurityStatus(): Promise<{
     algorithm: 'AES-GCM (256-bit)',
     keyExtractable: false,
     description:
-      'Local chats, preferences, display name, and feedback reports are encrypted at rest inside IndexedDB using a unique, non-extractable Web Crypto key stored in this browser. Note: client-side encryption protects stored records from casual inspection, not from malicious browser extensions or compromised same-origin scripts.',
+      'Local chats, preferences, display name, and feedback reports are encrypted at rest inside IndexedDB using a unique, non-extractable Web Crypto key stored in this browser. Conversations automatically expire and delete after 30 days of inactivity.',
   };
 }
 
@@ -168,14 +229,22 @@ export async function savePreferences(prefs: UserPreferences): Promise<void> {
   await writeEncrypted('preferences', prefs);
 }
 
-export async function loadConversations(): Promise<Conversation[]> {
+export async function loadConversations(): Promise<{
+  conversations: Conversation[];
+  removedCount: number;
+}> {
   const saved = await readEncrypted<Conversation[]>('conversations');
-  if (!Array.isArray(saved)) return [];
-  return saved.sort((a, b) => b.updatedAt - a.updatedAt);
+  if (!Array.isArray(saved)) return { conversations: [], removedCount: 0 };
+  const { kept, removedCount } = pruneExpiredConversations(saved);
+  if (removedCount > 0) {
+    await writeEncrypted('conversations', kept);
+  }
+  return { conversations: kept, removedCount };
 }
 
 export async function saveConversations(conversations: Conversation[]): Promise<void> {
-  await writeEncrypted('conversations', conversations);
+  const { kept } = pruneExpiredConversations(conversations);
+  await writeEncrypted('conversations', kept);
 }
 
 export async function loadReports(): Promise<AnswerReport[]> {

@@ -29,7 +29,7 @@ function quickLooksLikeMath(input: string): boolean {
       s
     ) ||
     /\d+\s*%\s*of\s*[\d,]+/.test(s) ||
-    /^[a-z0-9\s+\-*/^().=]+$/.test(s.trim()) && /[=+\-*/^]/.test(s) && /\d/.test(s)
+    (/^[a-z0-9\s+\-*/^().=]+$/.test(s.trim()) && /[=+\-*/^]/.test(s) && /\d/.test(s))
   );
 }
 
@@ -44,8 +44,48 @@ function quickLooksLikeCoding(input: string): boolean {
 }
 
 /**
- * Compact system prompt (~25-40 tokens) so small browser models prefill 3-4x faster
- * and follow chat stop tokens reliably.
+ * Checks whether the user is asking directly about the AI's identity or model name.
+ * Ensures consistent branding as "Open Lite" (an Open AI model) without small-model drift.
+ */
+function getIdentityReply(input: string, style: ResponseStyleId): string | null {
+  const s = input.toLowerCase().trim().replace(/[?.!,]+$/g, '');
+  const isMl = detectMalayalam(input);
+
+  const asksModelName =
+    /\b(what|which)\s+(ai\s+)?model(\s+name)?\s+(are\s+you|is\s+this|do\s+you\s+use|you\s+use|is\s+it)\b/.test(s) ||
+    /\b(your|this)\s+(ai\s+)?model(\s+name)?\b/.test(s) ||
+    /\bmodel\s+name\b/.test(s) ||
+    /\b(which|what)\s+ai\s+are\s+you\b/.test(s) ||
+    /\bwho\s+(are\s+you|made\s+you|built\s+you|created\s+you)\b/.test(s) ||
+    /\bwhat\s+is\s+your\s+name\b/.test(s) ||
+    /\bare\s+you\s+(an?\s+)?(open\s*ai|chatgpt|qwen|llama|claude|gemini)\b/.test(s) ||
+    /(നീ\s*ആരാണ്|ഏത്\s*മോഡൽ|മോഡൽ\s*പേര്|നിന്റെ\s*പേര്)/.test(input);
+
+  if (!asksModelName) return null;
+
+  if (isMl) {
+    if (style === 'direct') {
+      return 'ഞാൻ **Open AI** മോഡലായ **Open Lite** ആണ്.';
+    }
+    return 'ഞാൻ **Open Lite** എന്ന **Open AI** മോഡലാണ് — നിങ്ങളുടെ ചോദ്യങ്ങൾക്ക് മറുപടി നൽകാനും, കണക്കുകൾ ചെയ്യാനും, കോഡിംഗ് സഹായിക്കാനും, എഴുത്തുകൾ തയ്യാറാക്കാനും നിങ്ങളുടെ ബ്രൗസറിൽ തന്നെ പ്രവർത്തിക്കുന്ന ഒരു AI അസിസ്റ്റന്റ്.';
+  }
+
+  if (style === 'direct') {
+    return 'I am **Open Lite**, an **Open AI** model.';
+  }
+  if (style === 'bullets') {
+    return [
+      'I am an **Open AI** model.',
+      '- **Model name:** Open Lite',
+      '- **Assistant:** Open GPT',
+      '- **Runs:** Directly in your browser with no login required',
+    ].join('\n');
+  }
+  return 'I am **Open Lite**, an **Open AI** model powering Open GPT. I can help you with questions, math, coding, writing, translation, and Malayalam or English conversations — running right in your browser.';
+}
+
+/**
+ * Compact system prompt keeping responses fast while setting Open Lite / Open AI behavior.
  */
 function buildSystemPrompt(params: {
   style: ResponseStyleId;
@@ -56,7 +96,9 @@ function buildSystemPrompt(params: {
   const styleCfg =
     RESPONSE_STYLES.find((s) => s.id === params.style) ?? RESPONSE_STYLES[0];
 
-  const parts = [`You are Open GPT, a helpful AI assistant. ${styleCfg.instruction}`];
+  const parts = [
+    `You are Open Lite, an Open AI model inside Open GPT. If asked about your identity or model name, always state that you are Open Lite, an Open AI model. ${styleCfg.instruction}`,
+  ];
 
   if (params.displayName.trim()) {
     parts.push(`User name: ${params.displayName.trim()}.`);
@@ -91,7 +133,18 @@ export async function runAssistantPipeline(
   const { prompt, style } = params;
   const isMl = detectMalayalam(prompt);
 
-  // Step 1: Exact deterministic math & logic engine (lazy-loaded so mathjs never slows homepage!)
+  // Step 1: Consistent Open AI / Open Lite model identity behavior
+  const identityReply = getIdentityReply(prompt, style);
+  if (identityReply) {
+    callbacks.onPartialUpdate(identityReply, { sourceType: 'llm' });
+    return {
+      content: identityReply,
+      sourceType: 'llm',
+      stopped: false,
+    };
+  }
+
+  // Step 2: Exact deterministic math & logic engine (lazy-loaded on demand)
   if (quickLooksLikeMath(prompt)) {
     callbacks.onPhase('calculating', 'Checking the calculation...');
     const { solveMathQuery } = await import('./mathEngine');
@@ -111,7 +164,7 @@ export async function runAssistantPipeline(
     return { content: '', sourceType: 'llm', stopped: true };
   }
 
-  // Step 2: Live public web search when enabled and relevant
+  // Step 3: Live public web search when enabled and relevant
   let searchContext = '';
   let sources: SourceLink[] = [];
   let searchNotice = '';
@@ -151,7 +204,7 @@ export async function runAssistantPipeline(
     return { content: '', sourceType: 'llm', stopped: true };
   }
 
-  // Step 3: Real browser-based open-weight LLM inference (WebGPU q4 / WASM q4)
+  // Step 4: Real browser-based Open Lite inference (WebGPU q4 / WASM q4)
   if (quickLooksLikeCoding(prompt)) {
     callbacks.onPhase('coding', 'Understanding your code...');
   } else {
@@ -165,7 +218,6 @@ export async function runAssistantPipeline(
     isMalayalam: isMl,
   });
 
-  // Compact history window (last 4 messages, trimmed) for faster browser prefill
   const recentHistory = params.history
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content.trim().length > 0)
     .slice(-4)
@@ -220,7 +272,7 @@ export async function runAssistantPipeline(
         '',
         ...sources.map((s) => `### ${s.title}\n${s.snippet ?? ''}`),
         '',
-        `> *The local AI model could not finish initializing (${
+        `> *Open Lite could not finish initializing (${
           err instanceof Error ? err.message : 'unavailable'
         }). Showing retrieved facts directly.*`,
       ].join('\n\n');
