@@ -1,7 +1,16 @@
 @import "tailwindcss";
 @import "boxicons/css/boxicons.min.css";
-@import "katex/dist/katex.min.css";
-@import "highlight.js/styles/github-dark-dimmed.css";
+
+/* Ensure Boxicons font uses font-display: swap so text never waits for icon font (fixes PageSpeed Font display) */
+@font-face {
+  font-family: 'boxicons';
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  src: url('boxicons/fonts/boxicons.woff2') format('woff2'),
+       url('boxicons/fonts/boxicons.woff') format('woff'),
+       url('boxicons/fonts/boxicons.ttf') format('truetype');
+}
 
 /* ==========================================================================
    Open GPT Design Tokens — Calm Precision Palette (Mineral Teal)
@@ -106,7 +115,6 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow: hidden;
-  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 /* Subtle ambient atmospheric backdrop */
@@ -231,12 +239,12 @@ input.outline-none:focus-visible {
   }
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
+@keyframes pulseOpacity {
+  0%, 100% {
+    opacity: 0.45;
   }
-  100% {
-    background-position: 200% 0;
+  50% {
+    opacity: 0.9;
   }
 }
 
@@ -253,10 +261,12 @@ input.outline-none:focus-visible {
 }
 
 .animate-logo-breathe {
+  will-change: transform, opacity;
   animation: logoBreathe 3.8s ease-in-out infinite;
 }
 
 .animate-spin-slow {
+  will-change: transform;
   animation: spinSlow 6s linear infinite;
 }
 
@@ -266,6 +276,7 @@ input.outline-none:focus-visible {
   height: 6px;
   border-radius: 999px;
   background: var(--accent);
+  will-change: transform, opacity;
   animation: dotBounce 1.2s ease-in-out infinite;
 }
 .typing-dot:nth-child(2) {
@@ -275,15 +286,11 @@ input.outline-none:focus-visible {
   animation-delay: 0.32s;
 }
 
+/* Pure GPU-composited opacity pulse (avoids non-composited background-position repaint) */
 .skeleton-bar {
-  background: linear-gradient(
-    90deg,
-    var(--bg-muted) 25%,
-    var(--border-subtle) 50%,
-    var(--bg-muted) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.6s linear infinite;
+  background: var(--bg-muted);
+  will-change: opacity;
+  animation: pulseOpacity 1.4s ease-in-out infinite;
 }
 
 /* Streaming cursor */

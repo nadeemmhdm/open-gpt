@@ -23,11 +23,10 @@ export const OpenGptLogo: React.FC<OpenGptLogoProps> = ({
         {active && (
           <span
             aria-hidden="true"
-            className="absolute -inset-1 rounded-[32%] animate-spin-slow opacity-70"
+            className="absolute -inset-1 rounded-[32%] animate-spin-slow opacity-55"
             style={{
               background:
                 'conic-gradient(from 0deg, var(--accent), transparent 40%, var(--accent-hover) 70%, transparent 100%)',
-              filter: 'blur(3px)',
             }}
           />
         )}

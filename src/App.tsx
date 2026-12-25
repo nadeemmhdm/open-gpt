@@ -16,7 +16,6 @@ import {
   savePreferences,
 } from './services/storage';
 import { aiEngine, type EngineSnapshot } from './services/aiEngine';
-import { runAssistantPipeline } from './services/orchestrator';
 import { generateId, sanitizeDisplayName } from './services/sanitizer';
 import { WEBSITE_URL } from './config/models';
 import { useResolvedTheme } from './hooks/useTheme';
@@ -388,6 +387,7 @@ export const App: React.FC = () => {
       let stoppedByUser = false;
 
       try {
+        const { runAssistantPipeline } = await import('./services/orchestrator');
         const res = await runAssistantPipeline(
           {
             prompt: cleanPrompt,

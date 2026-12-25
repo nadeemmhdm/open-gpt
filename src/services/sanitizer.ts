@@ -1,4 +1,3 @@
-import DOMPurify from 'dompurify';
 import { REPO_URL } from '../config/models';
 
 /**
@@ -19,12 +18,19 @@ export function sanitizeUrl(rawUrl: string | undefined | null): string | null {
 }
 
 /**
- * Strips potentially dangerous HTML/script payloads from plain-text inputs.
+ * Strips HTML tags and control characters from plain-text inputs without pulling
+ * DOMPurify into the initial homepage bundle (MarkdownRenderer still uses DOMPurify
+ * + rehype-sanitize for full HTML/SVG/code-block XSS defense).
  */
 export function sanitizePlainText(input: string, maxLength = 2000): string {
   if (typeof input !== 'string') return '';
-  const stripped = DOMPurify.sanitize(input, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
-  return stripped.replace(/\u0000/g, '').trim().slice(0, maxLength);
+  return input
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .trim()
+    .slice(0, maxLength);
 }
 
 export function sanitizeDisplayName(raw: string): string {

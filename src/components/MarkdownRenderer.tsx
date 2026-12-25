@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import 'katex/dist/katex.min.css';
+import 'highlight.js/styles/github-dark-dimmed.css';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
