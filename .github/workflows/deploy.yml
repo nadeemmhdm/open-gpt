@@ -36,8 +36,10 @@ jobs:
       - name: Type-check and build production bundle
         run: npm run build
 
-      - name: Ensure .nojekyll exists for .well-known/security.txt
-        run: touch dist/.nojekyll
+      - name: Ensure .nojekyll and CNAME exist for GitHub Pages
+        run: |
+          touch dist/.nojekyll
+          echo "ai.qezvo.in" > dist/CNAME
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

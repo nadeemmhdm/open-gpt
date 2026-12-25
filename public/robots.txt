@@ -23,5 +23,5 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 
-Sitemap: https://nadeemmhdm.github.io/open-gpt/sitemap.xml
-# LLMs summary: https://nadeemmhdm.github.io/open-gpt/llms.txt
+Sitemap: https://ai.qezvo.in/sitemap.xml
+# LLMs summary: https://ai.qezvo.in/llms.txt

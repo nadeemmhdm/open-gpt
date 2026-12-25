@@ -5,7 +5,7 @@
 **Open GPT** is a fast, free, public, privacy-first conversational AI assistant that runs **real open-weight language models directly in the visitor's browser** — hosted 100% statically on GitHub Pages with **no login, no signup, no backend server, and no paid AI APIs**.
 
 ## Live Demo
-- **Website:** https://nadeemmhdm.github.io/open-gpt/
+- **Website:** https://ai.qezvo.in/
 - **Repository:** https://github.com/nadeemmhdm/open-gpt
 
 ## Key Features

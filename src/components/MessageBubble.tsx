@@ -227,12 +227,11 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                     setEditedText(message.content);
                     setIsEditingUser(true);
                   }}
-                  title="Edit and resend message"
+                  title="Edit and resend"
                   aria-label="Edit and resend message"
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer"
+                  className="inline-flex items-center p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer"
                 >
-                  <i className="bx bx-edit-alt text-sm" aria-hidden="true" />
-                  <span>Edit</span>
+                  <i className="bx bx-edit-alt text-[15px]" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -400,18 +399,23 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                     <ActionBtn
                       icon={isSpeaking ? 'bx-stop-circle text-[var(--accent)]' : 'bx-volume-full'}
                       label={isSpeaking ? 'Stop speaking' : 'Speak'}
+                      iconOnly={!isSpeaking}
+                      alwaysShowLabel={isSpeaking}
                       onClick={handleToggleSpeak}
                       active={isSpeaking}
                     />
                   )}
+                  {/* Copy: strictly icon-only before AND after copying */}
                   <ActionBtn
                     icon={copied ? 'bx-check text-emerald-500' : 'bx-copy'}
                     label={copied ? 'Copied' : 'Copy'}
+                    iconOnly
                     onClick={handleCopy}
                   />
                   <ActionBtn
                     icon="bx-refresh"
                     label="Regenerate"
+                    iconOnly
                     onClick={() => onRegenerate(message)}
                     disabled={isGenerating}
                   />
@@ -419,12 +423,13 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                     <ActionBtn
                       icon="bx-play-circle"
                       label="Continue"
+                      iconOnly
                       onClick={() => onContinue(message)}
                       disabled={isGenerating}
                     />
                   )}
 
-                  {/* Like & Dislike: Icon only by default; text appears ONLY when clicked/active */}
+                  {/* Like & Dislike: Icon only by default; label appears ONLY when clicked/active */}
                   <ActionBtn
                     icon={message.feedback === 'like' ? 'bxs-like text-[var(--accent)]' : 'bx-like'}
                     label="Helpful"
@@ -449,11 +454,13 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   <ActionBtn
                     icon="bx-flag"
                     label="Report"
+                    iconOnly
                     onClick={() => onReport(message)}
                   />
                   <ActionBtn
                     icon="bx-share-alt"
                     label="Share"
+                    iconOnly
                     onClick={() => onShare(message)}
                   />
                 </>
@@ -462,6 +469,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 <ActionBtn
                   icon="bx-revision"
                   label="Retry"
+                  iconOnly
                   onClick={() => onRetry(message)}
                   disabled={isGenerating}
                 />

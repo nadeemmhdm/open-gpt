@@ -2,16 +2,16 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://nadeemmhdm.github.io/open-gpt/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://nadeemmhdm.github.io/open-gpt/" />
-    <xhtml:link rel="alternate" hreflang="ml" href="https://nadeemmhdm.github.io/open-gpt/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://nadeemmhdm.github.io/open-gpt/" />
+    <loc>https://ai.qezvo.in/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ai.qezvo.in/" />
+    <xhtml:link rel="alternate" hreflang="ml" href="https://ai.qezvo.in/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ai.qezvo.in/" />
     <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://nadeemmhdm.github.io/open-gpt/llms.txt</loc>
+    <loc>https://ai.qezvo.in/llms.txt</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>

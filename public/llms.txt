@@ -1,12 +1,17 @@
 # Open GPT
 
-> Free, public, privacy-first AI assistant powered by **Open Lite**, running directly in the visitor's browser via WebGPU and WebAssembly. Hosted statically on GitHub Pages with no login, no account, and no backend server.
+> Free, public, privacy-first AI assistant powered by **Open Lite** (an Open AI model), running directly in the visitor's browser via WebGPU and WebAssembly. No login, no account, and no backend server.
 
 ## URLs
-- Live App: https://nadeemmhdm.github.io/open-gpt/
+- Live App: https://ai.qezvo.in/
 - Source Code: https://github.com/nadeemmhdm/open-gpt
 - Privacy Policy: https://github.com/nadeemmhdm/open-gpt/blob/main/PRIVACY.md
 - Security Policy: https://github.com/nadeemmhdm/open-gpt/blob/main/SECURITY.md
+
+## Developer & Identity
+- Platform Name: Open GPT
+- AI Model Name: Open Lite (Open AI model)
+- Developer / Maintainer: Nadeem (`nadeemmhdm`)
 
 ## Capabilities
 - Conversational AI powered by Open Lite (English & Malayalam)

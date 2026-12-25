@@ -1,7 +1,7 @@
 import type { ModelOption, ResponseStyleId } from '../types';
 
 export const REPO_URL = 'https://github.com/nadeemmhdm/open-gpt';
-export const WEBSITE_URL = 'https://nadeemmhdm.github.io/open-gpt/';
+export const WEBSITE_URL = 'https://ai.qezvo.in/';
 
 /**
  * Verified open-weight ONNX models published by onnx-community on Hugging Face.

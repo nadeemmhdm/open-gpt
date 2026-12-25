@@ -89,7 +89,7 @@ function getIdentityReply(input: string, style: ResponseStyleId): string | null 
         '- **Platform name:** Open GPT',
         '- **Developer:** Nadeem (`nadeemmhdm`)',
         '- **AI Model:** Open Lite (Open AI model)',
-        '- **Website:** https://nadeemmhdm.github.io/open-gpt/',
+        '- **Website:** https://ai.qezvo.in/',
       ].join('\n');
     }
     return 'This platform is **Open GPT**, developed and maintained by **Nadeem** (`nadeemmhdm`). It runs **Open Lite**, an **Open AI** model, directly inside your browser — free, private, and with no login required.';
