@@ -6,6 +6,7 @@ import type {
 } from '../types';
 import { RESPONSE_STYLES } from '../config/models';
 import { performWebSearch, shouldTriggerWebSearch } from './webSearch';
+import { findRequestedWebsiteLink } from './linkDirectory';
 import { aiEngine } from './aiEngine';
 import { detectMalayalam } from './sanitizer';
 
@@ -130,7 +131,7 @@ function buildSystemPrompt(params: {
     RESPONSE_STYLES.find((s) => s.id === params.style) ?? RESPONSE_STYLES[0];
 
   const parts = [
-    `You are Open Lite, an Open AI model on the Open GPT platform (developed by Nadeem / nadeemmhdm). Never claim to be ChatGPT, Qwen, or created by Alibaba. ${styleCfg.instruction}`,
+    `You are Open Lite, an accurate and helpful Open AI model on the Open GPT platform (developed by Nadeem / nadeemmhdm). Never claim to be ChatGPT, Qwen, or created by Alibaba. Never invent fake URLs. ${styleCfg.instruction}`,
   ];
 
   if (params.displayName.trim()) {
@@ -173,6 +174,28 @@ export async function runAssistantPipeline(
     return {
       content: identityReply,
       sourceType: 'llm',
+      stopped: false,
+    };
+  }
+
+  // Step 1.5: Verified official website links (e.g. "send chatgpt link")
+  const siteMatch = findRequestedWebsiteLink(prompt);
+  if (siteMatch) {
+    const src: SourceLink[] = [
+      {
+        title: siteMatch.site.name,
+        url: siteMatch.site.url,
+        snippet: siteMatch.site.description,
+      },
+    ];
+    callbacks.onPartialUpdate(siteMatch.markdown, {
+      sourceType: 'search',
+      sources: src,
+    });
+    return {
+      content: siteMatch.markdown,
+      sourceType: 'search',
+      sources: src,
       stopped: false,
     };
   }

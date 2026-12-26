@@ -1,6 +1,8 @@
-import React, { Component, Suspense, lazy, useEffect, useState } from 'react';
+import React, { Component, Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import type { ChatMessage, ProcessingPhase } from '../types';
 import { OpenGptLogo } from './OpenGptLogo';
+import { LinkPreviewList } from './LinkPreviewCard';
+import { extractSafeUrls } from '../services/linkDirectory';
 import { detectMalayalam, sanitizeUrl } from '../services/sanitizer';
 
 const LazyMarkdownRenderer = lazy(() =>
@@ -108,6 +110,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isEditingUser, setIsEditingUser] = useState(false);
   const [editedText, setEditedText] = useState(message.content);
+
+  const previewUrls = useMemo(() => extractSafeUrls(message.content, 3), [message.content]);
 
   // Stop speech cleanly if this message unmounts while speaking
   useEffect(() => {
@@ -220,6 +224,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               <div className="px-4 py-3 rounded-2xl rounded-br-md bg-[var(--bg-user-bubble)] text-[var(--text-on-accent)] shadow-[var(--shadow-sm)] text-[0.95rem] leading-relaxed whitespace-pre-wrap break-words">
                 {message.content}
               </div>
+              {previewUrls.length > 0 && <LinkPreviewList urls={previewUrls} align="right" />}
               <div className="mt-1 flex items-center gap-2 pr-1">
                 <button
                   type="button"
@@ -352,17 +357,21 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           )
         )}
 
+        {previewUrls.length > 0 && message.status !== 'error' && (
+          <LinkPreviewList urls={previewUrls} align="left" />
+        )}
+
         {message.sources && message.sources.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
             {message.sources.map((src, idx) => {
               const safeHref = sanitizeUrl(src.url);
-              if (!safeHref) return null;
+              if (!safeHref || previewUrls.includes(safeHref)) return null;
               return (
                 <a
                   key={`${safeHref}-${idx}`}
                   href={safeHref}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="noopener noreferrer nofollow"
                   className="inline-flex items-center gap-1.5 max-w-xs px-2.5 py-1.5 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors shadow-[var(--shadow-sm)]"
                   title={src.snippet || src.title}
                 >

@@ -1,5 +1,6 @@
 import type { AnswerReport, Conversation, UserPreferences } from '../types';
 import { DEFAULT_MODEL_ID } from '../config/models';
+import { MAX_CONVERSATIONS } from './sanitizer';
 
 const DB_NAME = 'open-gpt-secure-db';
 const DB_VERSION = 1;
@@ -222,6 +223,8 @@ export async function getStorageSecurityStatus(): Promise<{
 const LEGACY_MODEL_ID_MAP: Record<string, string> = {
   'onnx-community/SmolLM2-360M-Instruct': 'HuggingFaceTB/SmolLM2-360M-Instruct',
   'onnx-community/SmolLM2-135M-Instruct': 'HuggingFaceTB/SmolLM2-135M-Instruct',
+  'onnx-community/Qwen2.5-0.5B-Instruct': 'onnx-community/Qwen3-0.6B-ONNX',
+  'onnx-community/Qwen2.5-1.5B-Instruct': 'onnx-community/Qwen3-1.7B-ONNX',
 };
 
 export async function loadPreferences(): Promise<UserPreferences> {
@@ -254,7 +257,7 @@ export async function loadConversations(): Promise<{
 
 export async function saveConversations(conversations: Conversation[]): Promise<void> {
   const { kept } = pruneExpiredConversations(conversations);
-  await writeEncrypted('conversations', kept);
+  await writeEncrypted('conversations', kept.slice(0, MAX_CONVERSATIONS));
 }
 
 export async function loadReports(): Promise<AnswerReport[]> {

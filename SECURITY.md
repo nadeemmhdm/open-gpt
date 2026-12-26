@@ -8,6 +8,10 @@ Open GPT (`https://ai.qezvo.in/`) is a **100% static client-side web application
 - External links render only for validated `http:` / `https:` URLs with `rel="noopener noreferrer"`.
 - Math evaluation enforces a strict character allowlist and blocked identifier list before passing expressions to `math.js`.
 - Hardened Content Security Policy (`<meta http-equiv="Content-Security-Policy">`): zero `'unsafe-inline'` in `script-src`, `object-src 'none'`, `base-uri 'self'`, `img-src` restricted to own origin, and `upgrade-insecure-requests`.
+- **Zero untrusted model loading:** The AI Web Worker enforces a strict `ALLOWED_MODEL_IDS` allowlist so tampered browser storage can never load an arbitrary model repository.
+- **Link & phishing protection:** URL validation blocks non-`http`/`https` schemes, control characters, and embedded `user:pass@` credentials. Link preview cards never fetch external tracking images or favicons, and all external links open with `rel="noopener noreferrer nofollow"`.
+- **Resource & input limits:** Prompt length (`8,000` chars), queue length (`10`), and stored conversation count (`100`) are bounded to prevent client memory/storage exhaustion.
+- **Automated CI security tests:** Both `tests/mathEngine.test.ts` (including injection payloads) and `tests/security.test.ts` run on every GitHub Actions deploy.
 - Zero known dependency vulnerabilities (`npm audit` clean).
 
 ## Static Hosting Limitations & Recommended Cloudflare Headers

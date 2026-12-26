@@ -1,17 +1,26 @@
-import { REPO_URL } from '../config/models';
+export const MAX_PROMPT_LENGTH = 8000;
+export const MAX_QUEUE_SIZE = 10;
+export const MAX_CONVERSATIONS = 100;
 
 /**
- * Validates that an external URL uses safe http/https schemes only.
+ * Validates that an external URL uses safe http/https schemes only,
+ * contains no control characters, and carries no embedded user:pass@ credentials
+ * (preventing credential-phishing & header-injection URL tricks).
  */
 export function sanitizeUrl(rawUrl: string | undefined | null): string | null {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
+  if (/[\u0000-\u001F\u007F]/.test(rawUrl)) return null;
   const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.length > 2048) return null;
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-      return parsed.toString();
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
     }
-    return null;
+    if (parsed.username || parsed.password) {
+      return null;
+    }
+    return parsed.toString();
   } catch {
     return null;
   }
@@ -59,6 +68,7 @@ export function buildGitHubReportUrl(params: {
   reason: string;
   correction: string;
 }): string {
+  const repoUrl = 'https://github.com/nadeemmhdm/open-gpt';
   const title = `[Answer Report] ${truncateForUrl(sanitizePlainText(params.question, 80), 80)}`;
   const body = truncateForUrl(
     [
@@ -75,7 +85,7 @@ export function buildGitHubReportUrl(params: {
     3000
   );
 
-  return `${REPO_URL}/issues/new?labels=answer-report&title=${encodeURIComponent(
+  return `${repoUrl}/issues/new?labels=answer-report&title=${encodeURIComponent(
     title
   )}&body=${encodeURIComponent(body)}`;
 }

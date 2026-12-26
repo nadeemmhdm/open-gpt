@@ -9,6 +9,13 @@ import {
   type PreTrainedTokenizer,
 } from '@huggingface/transformers';
 
+// Strict allowlist inside the worker prevents loading arbitrary untrusted model repos
+const ALLOWED_MODEL_IDS = new Set<string>([
+  'onnx-community/Qwen3-0.6B-ONNX',
+  'HuggingFaceTB/SmolLM2-360M-Instruct',
+  'onnx-community/Qwen3-1.7B-ONNX',
+]);
+
 // Configure Transformers.js strictly for static browser hosting (GitHub Pages)
 env.allowLocalModels = false;
 env.useBrowserCache = true;
@@ -142,6 +149,14 @@ async function loadModel(
   device: 'webgpu' | 'wasm',
   dtype: 'q4' | 'fp32' | 'q4f16' | 'q8'
 ): Promise<void> {
+  if (!ALLOWED_MODEL_IDS.has(modelId)) {
+    self.postMessage({
+      status: 'error',
+      message: 'Blocked untrusted model identifier.',
+    });
+    return;
+  }
+
   if (model && tokenizer && loadedModelId === modelId && loadedDevice === device && loadedDtype === dtype) {
     self.postMessage({
       status: 'ready',
@@ -260,6 +275,8 @@ async function runGeneration(msg: GenerateMessage, allowCorruptedFallback = true
   let generatedText = '';
   let detectedCorruption = false;
   let detectedEndToken = false;
+  let insideThinkBlock = false;
+  let thinkBuffer = '';
 
   const streamer = new TextStreamer(tokenizer, {
     skip_prompt: true,
@@ -287,6 +304,33 @@ async function runGeneration(msg: GenerateMessage, allowCorruptedFallback = true
       }
       if (!token) return;
 
+      // Strip Qwen3 <think>...</think> blocks cleanly so responses stay crisp & fast
+      if (insideThinkBlock) {
+        thinkBuffer += token;
+        const closeIdx = thinkBuffer.indexOf('</think>');
+        if (closeIdx !== -1) {
+          token = thinkBuffer.slice(closeIdx + 8);
+          thinkBuffer = '';
+          insideThinkBlock = false;
+          if (!token) return;
+        } else {
+          return;
+        }
+      } else if (token.includes('<think>')) {
+        const openIdx = token.indexOf('<think>');
+        const before = token.slice(0, openIdx);
+        const after = token.slice(openIdx + 7);
+        const closeIdx = after.indexOf('</think>');
+        if (closeIdx !== -1) {
+          token = before + after.slice(closeIdx + 8);
+        } else {
+          insideThinkBlock = true;
+          thinkBuffer = after;
+          token = before;
+        }
+        if (!token) return;
+      }
+
       const candidate = generatedText + token;
 
       // Auto-detect corrupted WebGPU logits immediately (stops garbled output!)
@@ -311,11 +355,17 @@ async function runGeneration(msg: GenerateMessage, allowCorruptedFallback = true
   });
 
   try {
-    const inputs = tokenizer.apply_chat_template(msg.messages, {
+    // Disable verbose Qwen3 thinking monologue so browser replies stay fast & concise
+    const templateOpts: Record<string, unknown> = {
       tokenize: true,
       return_dict: true,
       add_generation_prompt: true,
-    }) as Record<string, unknown>;
+      enable_thinking: false,
+    };
+    const inputs = tokenizer.apply_chat_template(
+      msg.messages,
+      templateOpts as Parameters<typeof tokenizer.apply_chat_template>[1]
+    ) as Record<string, unknown>;
 
     const genOptions: Record<string, unknown> = {
       ...inputs,

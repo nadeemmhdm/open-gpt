@@ -10,16 +10,16 @@ export const WEBSITE_URL = 'https://ai.qezvo.in/';
  */
 export const MODEL_CATALOG: ModelOption[] = [
   {
-    id: 'onnx-community/Qwen2.5-0.5B-Instruct',
-    name: 'Open Lite (Balanced)',
+    id: 'onnx-community/Qwen3-0.6B-ONNX',
+    name: 'Open Lite (Qwen3 · 36T Data)',
     shortName: 'Open Lite',
-    sizeLabel: '~380 MB',
-    approxBytes: 380 * 1024 * 1024,
+    sizeLabel: '~880 MB',
+    approxBytes: 919 * 1024 * 1024,
     defaultDtypeWebGPU: 'q4',
     defaultDtypeWasm: 'q4',
     description:
-      'Default Open Lite model — fast, clean balance of reasoning, coding, and multilingual support (English & Malayalam).',
-    strengths: ['Fast & clean', 'Multilingual', 'Coding & Q&A'],
+      'Next-generation Open Lite model trained on 36 trillion tokens — 2× more training data for stronger reasoning, coding, math, English, and Malayalam.',
+    strengths: ['2× training data', 'Multilingual', 'Strong reasoning'],
     multilingual: true,
     recommended: true,
   },
@@ -27,29 +27,31 @@ export const MODEL_CATALOG: ModelOption[] = [
     id: 'HuggingFaceTB/SmolLM2-360M-Instruct',
     name: 'Open Lite Mini (Fastest)',
     shortName: 'Open Lite Mini',
-    sizeLabel: '~240 MB',
-    approxBytes: 240 * 1024 * 1024,
+    sizeLabel: '~370 MB',
+    approxBytes: 388 * 1024 * 1024,
     defaultDtypeWebGPU: 'q4',
     defaultDtypeWasm: 'q4',
     description:
-      'Ultra-lightweight Open Lite option ideal for mobile devices, slower connections, and the fastest English replies.',
+      'Ultra-lightweight option for slower connections, lower-RAM desktops, and the fastest English replies.',
     strengths: ['Smallest download', 'Fastest speed', 'Low memory'],
     multilingual: false,
   },
   {
-    id: 'onnx-community/Qwen2.5-1.5B-Instruct',
+    id: 'onnx-community/Qwen3-1.7B-ONNX',
     name: 'Open Lite Pro (Best Quality)',
     shortName: 'Open Lite Pro',
-    sizeLabel: '~1.05 GB',
-    approxBytes: 1050 * 1024 * 1024,
+    sizeLabel: '~2.0 GB',
+    approxBytes: 2147 * 1024 * 1024,
     defaultDtypeWebGPU: 'q4',
     defaultDtypeWasm: 'q4',
     description:
-      'Strongest reasoning, deeper coding help, creative writing, and richer Malayalam fluency. Recommended on desktop WebGPU.',
-    strengths: ['Best quality', 'Deep reasoning', 'Strong multilingual'],
+      'Flagship desktop Open Lite model trained on 36T tokens — deepest coding, reasoning, creative writing, and Malayalam fluency.',
+    strengths: ['Highest accuracy', 'Deep coding', 'Strong multilingual'],
     multilingual: true,
   },
 ];
+
+export const ALLOWED_MODEL_IDS = new Set<string>(MODEL_CATALOG.map((m) => m.id));
 
 export const DEFAULT_MODEL_ID = MODEL_CATALOG[0].id;
 

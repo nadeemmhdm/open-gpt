@@ -151,7 +151,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
             const safe = sanitizeUrl(href);
             if (!safe) return <span>{children}</span>;
             return (
-              <a href={safe} target="_blank" rel="noopener noreferrer">
+              <a href={safe} target="_blank" rel="noopener noreferrer nofollow">
                 {children}
                 <i className="bx bx-link-external text-[0.8em] ml-0.5 opacity-75" aria-hidden="true" />
               </a>

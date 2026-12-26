@@ -16,8 +16,14 @@ import {
   savePreferences,
 } from './services/storage';
 import { aiEngine, type EngineSnapshot } from './services/aiEngine';
-import { generateId, sanitizeDisplayName } from './services/sanitizer';
+import {
+  MAX_PROMPT_LENGTH,
+  MAX_QUEUE_SIZE,
+  generateId,
+  sanitizeDisplayName,
+} from './services/sanitizer';
 import { WEBSITE_URL } from './config/models';
+import { DesktopOnlyScreen } from './components/DesktopOnlyScreen';
 import { useResolvedTheme } from './hooks/useTheme';
 import { Sidebar } from './components/Sidebar';
 import { HomeView } from './components/HomeView';
@@ -41,7 +47,16 @@ function createConversationTitle(prompt: string): string {
   return clean.length > 46 ? `${clean.slice(0, 46)}…` : clean;
 }
 
+function detectMobileDevice(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const mobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua);
+  const narrowTouch = window.innerWidth <= 768 && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+  return mobileUa || narrowTouch;
+}
+
 export const App: React.FC = () => {
+  const [isMobileDevice, setIsMobileDevice] = useState<boolean>(() => detectMobileDevice());
   const [hydrated, setHydrated] = useState(false);
   const [preferences, setPreferences] = useState<UserPreferences>(DEFAULT_PREFERENCES);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -106,10 +121,17 @@ export const App: React.FC = () => {
   );
 
   useEffect(() => {
+    const onResize = () => setIsMobileDevice(detectMobileDevice());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    if (isMobileDevice) return;
     const unsub = aiEngine.subscribe(setEngineSnapshot);
     aiEngine.detectDevice().catch(() => {});
     return unsub;
-  }, []);
+  }, [isMobileDevice]);
 
   // Load encrypted preferences & auto-prune chats older than 30 days
   useEffect(() => {
@@ -278,7 +300,7 @@ export const App: React.FC = () => {
       forceWebSearch?: boolean;
       drainQueueAfter?: boolean;
     }) => {
-      const cleanPrompt = opts.prompt.trim();
+      const cleanPrompt = opts.prompt.trim().slice(0, MAX_PROMPT_LENGTH);
       if (!cleanPrompt) return;
 
       const runId = generateId('run');
@@ -488,8 +510,12 @@ export const App: React.FC = () => {
   );
 
   const handleQueue = useCallback(() => {
-    const text = composerValue.trim();
+    const text = composerValue.trim().slice(0, MAX_PROMPT_LENGTH);
     if (!text) return;
+    if (queueRef.current.length >= MAX_QUEUE_SIZE) {
+      notify(`Queue limit reached (${MAX_QUEUE_SIZE} messages max).`, 'warning');
+      return;
+    }
     const isDup = queueRef.current.some(
       (q) => q.prompt.trim().toLowerCase() === text.toLowerCase()
     );
@@ -795,6 +821,10 @@ export const App: React.FC = () => {
     const rev = [...activeConversation.messages].reverse().find((m) => m.role === 'assistant');
     return rev?.id ?? null;
   }, [activeConversation]);
+
+  if (isMobileDevice) {
+    return <DesktopOnlyScreen />;
+  }
 
   return (
     <div className="flex h-[100dvh] w-full overflow-hidden ambient-canvas">

@@ -158,7 +158,7 @@ async function searchWikipedia(query: string, lang: 'en' | 'ml'): Promise<Source
 
   const endpoint = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
     cleaned
-  )}&gsrlimit=3&prop=extracts|info&inprop=url&exintro=1&explaintext=1&exsentences=4&format=json&origin=*`;
+  )}&gsrlimit=4&prop=extracts|info&inprop=url&exintro=1&explaintext=1&exsentences=5&format=json&origin=*`;
 
   try {
     const res = await fetchWithTimeout(endpoint, 7000);
@@ -171,7 +171,7 @@ async function searchWikipedia(query: string, lang: 'en' | 'ml'): Promise<Source
 
     for (const p of pages) {
       const safeUrl = sanitizeUrl(p.fullurl ?? `https://${lang}.wikipedia.org/?curid=${p.pageid}`);
-      const snippet = sanitizePlainText(p.extract ?? '', 700);
+      const snippet = sanitizePlainText(p.extract ?? '', 850);
       if (!safeUrl || !snippet) continue;
       sources.push({
         title: sanitizePlainText(p.title, 120),
@@ -275,7 +275,7 @@ export async function performWebSearch(query: string): Promise<WebSearchResult> 
     };
   }
 
-  const topSources = sources.slice(0, 3);
+  const topSources = sources.slice(0, 4);
   const contextText = topSources
     .map((s, idx) => `[${idx + 1}] ${s.title}: ${s.snippet ?? ''}`)
     .join('\n\n');
