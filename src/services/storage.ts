@@ -27,6 +27,10 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   webSearchEnabled: true,
   temperature: 0.4,
   maxTokens: 384,
+  autoSpeak: false,
+  speechVoiceURI: '',
+  speechRate: 1.0,
+  speechPitch: 1.0,
 };
 
 /**

@@ -16,6 +16,7 @@ import {
   savePreferences,
 } from './services/storage';
 import { aiEngine, type EngineSnapshot } from './services/aiEngine';
+import { speakText, stopSpeaking } from './services/speech';
 import {
   MAX_PROMPT_LENGTH,
   MAX_QUEUE_SIZE,
@@ -456,17 +457,28 @@ export const App: React.FC = () => {
         stoppedByUser = res.stopped || cancelTokenRef.current.cancelled;
 
         if (cancelTokenRef.current.runId === runId) {
+          const finalText =
+            res.content.trim().length > 0
+              ? res.content
+              : stoppedByUser
+                ? '_Generation was stopped before completion._'
+                : 'I could not generate a complete answer for that request. Please try rephrasing.';
+
           patchAssistantMessage(convId, assistantMsg.id, {
-            content:
-              res.content.trim().length > 0
-                ? res.content
-                : stoppedByUser
-                  ? '_Generation was stopped before completion._'
-                  : 'I could not generate a complete answer for that request. Please try rephrasing.',
+            content: finalText,
             sourceType: res.sourceType,
             sources: res.sources,
             status: stoppedByUser ? 'stopped' : 'complete',
           });
+
+          // Automatically read the finished AI answer aloud when Auto-Speak is enabled
+          if (!stoppedByUser && preferencesRef.current.autoSpeak && res.content.trim().length > 0) {
+            speakText(res.content, {
+              voiceURI: preferencesRef.current.speechVoiceURI,
+              rate: preferencesRef.current.speechRate,
+              pitch: preferencesRef.current.speechPitch,
+            });
+          }
         }
       } catch (err) {
         if (cancelTokenRef.current.runId === runId && !cancelTokenRef.current.cancelled) {
@@ -808,6 +820,22 @@ export const App: React.FC = () => {
     notify('Exported your conversations to JSON.', 'success');
   };
 
+  const handleToggleAutoSpeak = useCallback(() => {
+    setPreferences((prev) => {
+      const next = !prev.autoSpeak;
+      if (!next) {
+        stopSpeaking();
+      }
+      notify(
+        next
+          ? 'Auto-speak enabled — AI answers will be read aloud automatically.'
+          : 'Auto-speak disabled.',
+        'info'
+      );
+      return { ...prev, autoSpeak: next };
+    });
+  }, [notify]);
+
   const handleClearAllData = async (clearModelCache: boolean) => {
     if (isGenerating) stopActiveGeneration();
     aiEngine.dispose();
@@ -1005,6 +1033,8 @@ export const App: React.FC = () => {
             onToggleWebSearch={() =>
               updatePreferences({ webSearchEnabled: !preferences.webSearchEnabled })
             }
+            autoSpeakEnabled={preferences.autoSpeak}
+            onToggleAutoSpeak={handleToggleAutoSpeak}
           />
         ) : (
           <>
@@ -1028,6 +1058,9 @@ export const App: React.FC = () => {
                       isGenerating={isGenerating}
                       processingPhase={processingPhase}
                       statusText={statusText}
+                      speechVoiceURI={preferences.speechVoiceURI}
+                      speechRate={preferences.speechRate}
+                      speechPitch={preferences.speechPitch}
                       onCopy={handleCopy}
                       onEditUserMessage={handleEditUserMessage}
                       onRegenerate={handleRegenerate}
@@ -1075,6 +1108,8 @@ export const App: React.FC = () => {
                 onToggleWebSearch={() =>
                   updatePreferences({ webSearchEnabled: !preferences.webSearchEnabled })
                 }
+                autoSpeakEnabled={preferences.autoSpeak}
+                onToggleAutoSpeak={handleToggleAutoSpeak}
                 placeholder="Continue this chat..."
               />
             </div>

@@ -3,7 +3,8 @@ import type { ChatMessage, ProcessingPhase } from '../types';
 import { OpenGptLogo } from './OpenGptLogo';
 import { LinkPreviewList } from './LinkPreviewCard';
 import { extractSafeUrls } from '../services/linkDirectory';
-import { detectMalayalam, sanitizeUrl } from '../services/sanitizer';
+import { sanitizeUrl } from '../services/sanitizer';
+import { isSpeechSupported, speakText, stopSpeaking } from '../services/speech';
 
 const LazyMarkdownRenderer = lazy(() =>
   import('./MarkdownRenderer').then((m) => ({ default: m.MarkdownRenderer }))
@@ -38,22 +39,8 @@ class MarkdownErrorBoundary extends Component<
 }
 
 /**
- * Converts Markdown/LaTeX assistant text into clean natural speech text
- * so the browser reads answers smoothly instead of saying "asterisk" or "backtick".
+ * Lightweight boundary so malformed markdown never crashes the chat view.
  */
-function toSpeakableText(markdown: string): string {
-  return markdown
-    .replace(/```[\s\S]*?```/g, ' Code snippet omitted. ')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/\$\$[\s\S]*?\$\$/g, ' Equation. ')
-    .replace(/\$([^$]+)\$/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/https?:\/\/\S+/g, '')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/[*_~>|]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -61,6 +48,9 @@ interface MessageBubbleProps {
   isGenerating: boolean;
   processingPhase: ProcessingPhase;
   statusText: string;
+  speechVoiceURI: string;
+  speechRate: number;
+  speechPitch: number;
   onCopy: (content: string) => void;
   onEditUserMessage: (message: ChatMessage, newContent: string) => void;
   onRegenerate: (message: ChatMessage) => void;
@@ -96,6 +86,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   isGenerating,
   processingPhase,
   statusText,
+  speechVoiceURI,
+  speechRate,
+  speechPitch,
   onCopy,
   onEditUserMessage,
   onRegenerate,
@@ -129,38 +122,20 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   };
 
   const handleToggleSpeak = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const synth = window.speechSynthesis;
-
+    if (!isSpeechSupported()) return;
     if (isSpeaking) {
-      synth.cancel();
+      stopSpeaking();
       setIsSpeaking(false);
       return;
     }
-
-    const speakText = toSpeakableText(message.content);
-    if (!speakText) return;
-
-    synth.cancel();
-    const utterance = new SpeechSynthesisUtterance(speakText);
-    const isMl = detectMalayalam(speakText);
-    utterance.lang = isMl ? 'ml-IN' : 'en-US';
-    utterance.rate = 1.0;
-
-    const voices = synth.getVoices();
-    const preferredVoice = isMl
-      ? voices.find((v) => v.lang.toLowerCase().startsWith('ml'))
-      : voices.find((v) => v.lang.toLowerCase() === 'en-us' || v.lang.toLowerCase() === 'en-gb') ??
-        voices.find((v) => v.lang.toLowerCase().startsWith('en'));
-    if (preferredVoice) {
-      utterance.voice = preferredVoice;
-    }
-
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-
     setIsSpeaking(true);
-    synth.speak(utterance);
+    const started = speakText(message.content, {
+      voiceURI: speechVoiceURI,
+      rate: speechRate,
+      pitch: speechPitch,
+      onEnd: () => setIsSpeaking(false),
+    });
+    if (!started) setIsSpeaking(false);
   };
 
   if (message.role === 'user') {

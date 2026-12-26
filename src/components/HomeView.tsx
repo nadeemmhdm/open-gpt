@@ -26,6 +26,8 @@ interface HomeViewProps {
   onStyleChange: (s: ResponseStyleId) => void;
   webSearchEnabled: boolean;
   onToggleWebSearch: () => void;
+  autoSpeakEnabled: boolean;
+  onToggleAutoSpeak: () => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -45,6 +47,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onStyleChange,
   webSearchEnabled,
   onToggleWebSearch,
+  autoSpeakEnabled,
+  onToggleAutoSpeak,
 }) => {
   const [greetingSeed, setGreetingSeed] = useState(() => Math.floor(Math.random() * 100));
   const greeting = formatGreeting(displayName, greetingSeed);
@@ -96,6 +100,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           onStyleChange={onStyleChange}
           webSearchEnabled={webSearchEnabled}
           onToggleWebSearch={onToggleWebSearch}
+          autoSpeakEnabled={autoSpeakEnabled}
+          onToggleAutoSpeak={onToggleAutoSpeak}
         />
 
         {/* Compact Capability Strip (restrained hairlines instead of heavy stock card grid) */}

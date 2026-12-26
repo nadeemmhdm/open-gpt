@@ -19,6 +19,8 @@ interface ComposerProps {
   onStyleChange: (style: ResponseStyleId) => void;
   webSearchEnabled: boolean;
   onToggleWebSearch: () => void;
+  autoSpeakEnabled: boolean;
+  onToggleAutoSpeak: () => void;
   centered?: boolean;
   placeholder?: string;
 }
@@ -39,6 +41,8 @@ export const Composer: React.FC<ComposerProps> = ({
   onStyleChange,
   webSearchEnabled,
   onToggleWebSearch,
+  autoSpeakEnabled,
+  onToggleAutoSpeak,
   centered = false,
   placeholder = 'Ask Open Lite anything — math, code, ideas, or മലയാളം...',
 }) => {
@@ -295,6 +299,29 @@ export const Composer: React.FC<ComposerProps> = ({
             >
               <i className="bx bx-globe text-sm" aria-hidden="true" />
               <span className="hidden sm:inline">Search</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleAutoSpeak}
+              aria-pressed={autoSpeakEnabled}
+              title={
+                autoSpeakEnabled
+                  ? 'Auto-speak enabled: AI answers will be read aloud after generating'
+                  : 'Enable auto-speak to read AI answers aloud automatically'
+              }
+              aria-label={autoSpeakEnabled ? 'Disable auto-speak' : 'Enable auto-speak'}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                autoSpeakEnabled
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'bg-[var(--bg-muted)]/60 text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <i
+                className={`bx ${autoSpeakEnabled ? 'bx-volume-full' : 'bx-volume-mute'} text-sm`}
+                aria-hidden="true"
+              />
+              <span className="hidden sm:inline">{autoSpeakEnabled ? 'Speak' : 'Muted'}</span>
             </button>
 
             {value.length > MAX_PROMPT_LENGTH * 0.75 && (

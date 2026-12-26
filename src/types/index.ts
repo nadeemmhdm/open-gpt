@@ -97,6 +97,10 @@ export interface UserPreferences {
   webSearchEnabled: boolean;
   temperature: number;
   maxTokens: number;
+  autoSpeak: boolean;
+  speechVoiceURI: string;
+  speechRate: number;
+  speechPitch: number;
 }
 
 export interface AnswerReport {

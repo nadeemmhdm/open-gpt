@@ -5,6 +5,13 @@ import {
   getModelCacheSummary,
   getStorageSecurityStatus,
 } from '../services/storage';
+import {
+  getAvailableVoices,
+  getVoiceTestSample,
+  isSpeechSupported,
+  speakText,
+  stopSpeaking,
+} from '../services/speech';
 import { sanitizeDisplayName } from '../services/sanitizer';
 
 interface SettingsModalProps {
@@ -37,6 +44,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     description: string;
   } | null>(null);
   const [cacheCount, setCacheCount] = useState(0);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [testingVoice, setTestingVoice] = useState(false);
+
+  useEffect(() => {
+    if (!open || !isSpeechSupported()) return;
+    const loadVoices = () => setVoices(getAvailableVoices());
+    loadVoices();
+    window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
+      stopSpeaking();
+      setTestingVoice(false);
+    };
+  }, [open]);
+
+  const handleToggleVoiceTest = () => {
+    if (testingVoice) {
+      stopSpeaking();
+      setTestingVoice(false);
+      return;
+    }
+    const sample = getVoiceTestSample(preferences.speechVoiceURI);
+    setTestingVoice(true);
+    const started = speakText(sample, {
+      voiceURI: preferences.speechVoiceURI,
+      rate: preferences.speechRate,
+      pitch: preferences.speechPitch,
+      onEnd: () => setTestingVoice(false),
+    });
+    if (!started) setTestingVoice(false);
+  };
 
   useEffect(() => {
     if (open) {
@@ -238,6 +276,126 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   />
                 </div>
               </div>
+
+              {/* Text-to-Speech Voice Settings & Live Test */}
+              {isSpeechSupported() && (
+                <div className="p-4 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] space-y-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                        <i className="bx bx-volume-full text-base text-[var(--accent)]" aria-hidden="true" />
+                        Text-to-Speech Voice
+                      </h3>
+                      <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                        Choose a voice, tune speed &amp; pitch, or test live.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleToggleVoiceTest}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-colors cursor-pointer ${
+                        testingVoice
+                          ? 'bg-[var(--force)] text-white hover:bg-[var(--force-hover)]'
+                          : 'bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)]'
+                      }`}
+                    >
+                      <i
+                        className={`bx ${testingVoice ? 'bx-stop-circle' : 'bx-play-circle'} text-sm`}
+                        aria-hidden="true"
+                      />
+                      {testingVoice ? 'Stop' : 'Test Voice'}
+                    </button>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="tts-voice-select"
+                      className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                    >
+                      Voice
+                    </label>
+                    <select
+                      id="tts-voice-select"
+                      value={preferences.speechVoiceURI}
+                      onChange={(e) => {
+                        if (testingVoice) {
+                          stopSpeaking();
+                          setTestingVoice(false);
+                        }
+                        onUpdatePreferences({ speechVoiceURI: e.target.value });
+                      }}
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                    >
+                      <option value="">Auto (Best English / Malayalam voice)</option>
+                      {voices.map((v) => (
+                        <option key={v.voiceURI} value={v.voiceURI}>
+                          {v.name} ({v.lang})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="flex justify-between text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                        <span>Speed</span>
+                        <span className="font-mono text-[var(--accent)]">
+                          {preferences.speechRate.toFixed(1)}×
+                        </span>
+                      </label>
+                      <input
+                        type="range"
+                        min="0.7"
+                        max="1.5"
+                        step="0.1"
+                        value={preferences.speechRate}
+                        onChange={(e) =>
+                          onUpdatePreferences({ speechRate: Number(e.target.value) })
+                        }
+                        className="w-full accent-[var(--accent)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="flex justify-between text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                        <span>Pitch</span>
+                        <span className="font-mono text-[var(--accent)]">
+                          {preferences.speechPitch.toFixed(1)}
+                        </span>
+                      </label>
+                      <input
+                        type="range"
+                        min="0.7"
+                        max="1.3"
+                        step="0.1"
+                        value={preferences.speechPitch}
+                        onChange={(e) =>
+                          onUpdatePreferences({ speechPitch: Number(e.target.value) })
+                        }
+                        className="w-full accent-[var(--accent)]"
+                      />
+                    </div>
+                  </div>
+
+                  <label className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)] cursor-pointer">
+                    <span>
+                      <span className="block text-xs font-semibold text-[var(--text-primary)]">
+                        Auto-speak AI responses
+                      </span>
+                      <span className="block text-[11px] text-[var(--text-muted)]">
+                        Automatically reads each AI answer aloud as soon as generation finishes.
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={preferences.autoSpeak}
+                      onChange={(e) =>
+                        onUpdatePreferences({ autoSpeak: e.target.checked })
+                      }
+                      className="w-4 h-4 accent-[var(--accent)] shrink-0"
+                    />
+                  </label>
+                </div>
+              )}
             </>
           )}
 
