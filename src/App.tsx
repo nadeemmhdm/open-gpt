@@ -40,6 +40,9 @@ const LazySettingsModal = lazy(() =>
 const LazyReportModal = lazy(() =>
   import('./components/ReportModal').then((m) => ({ default: m.ReportModal }))
 );
+const LazyCommandPalette = lazy(() =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
 
 function createConversationTitle(prompt: string): string {
   const clean = prompt.replace(/\s+/g, ' ').trim();
@@ -78,6 +81,8 @@ export const App: React.FC = () => {
   );
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'general' | 'privacy' | 'security' | 'about'>(
     'general'
   );
@@ -215,6 +220,13 @@ export const App: React.FC = () => {
     if (!el) return;
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
     shouldAutoScrollRef.current = distance < 140;
+    setShowScrollBottom(distance > 220);
+  };
+
+  const scrollToLatest = () => {
+    shouldAutoScrollRef.current = true;
+    setShowScrollBottom(false);
+    endOfChatRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   };
 
   const updatePreferences = useCallback(
@@ -590,7 +602,7 @@ export const App: React.FC = () => {
     setQueue((prev) => prev.filter((q) => q.id !== id));
   };
 
-  const handleNewChat = () => {
+  const handleNewChat = useCallback(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -598,7 +610,8 @@ export const App: React.FC = () => {
     setActiveConvId(null);
     setComposerValue('');
     setQueue([]);
-  };
+    setShowScrollBottom(false);
+  }, [isGenerating, stopActiveGeneration]);
 
   const handleSelectConversation = useCallback(
     (id: string) => {
@@ -811,6 +824,24 @@ export const App: React.FC = () => {
     );
   };
 
+  useEffect(() => {
+    if (isMobileDevice) return;
+    const handleGlobalKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((v) => !v);
+      } else if (e.altKey && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        handleNewChat();
+      } else if (e.altKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        setSidebarOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKey);
+    return () => window.removeEventListener('keydown', handleGlobalKey);
+  }, [isMobileDevice, handleNewChat]);
+
   const openSettings = (tab: 'general' | 'privacy' | 'security' | 'about' = 'general') => {
     setSettingsTab(tab);
     setSettingsOpen(true);
@@ -828,6 +859,15 @@ export const App: React.FC = () => {
 
   return (
     <div className="flex h-[100dvh] w-full overflow-hidden ambient-canvas">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[var(--accent)] focus:text-[var(--text-on-accent)] focus:text-xs focus:font-semibold"
+      >
+        Skip to chat
+      </a>
+      <div className="sr-only" aria-live="polite" role="status">
+        {isGenerating ? statusText || 'Generating response' : ''}
+      </div>
       <Sidebar
         conversations={conversations}
         activeId={activeConvId}
@@ -850,7 +890,7 @@ export const App: React.FC = () => {
         }
       />
 
-      <main className="flex-1 flex flex-col min-w-0 h-full relative">
+      <main id="main-content" className="flex-1 flex flex-col min-w-0 h-full relative">
         <header className="shrink-0 flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/75 backdrop-blur-md z-20">
           <div className="flex items-center gap-2 min-w-0">
             {!sidebarOpen && (
@@ -882,6 +922,16 @@ export const App: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Open command palette"
+              title="Quick commands (Ctrl+K)"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
+            >
+              <i className="bx bx-search text-sm" aria-hidden="true" />
+              <kbd className="font-mono text-[10px] opacity-80">Ctrl K</kbd>
+            </button>
             <EngineStatusBar
               snapshot={engineSnapshot}
               selectedModelId={preferences.modelId}
@@ -994,7 +1044,19 @@ export const App: React.FC = () => {
               </div>
             </div>
 
-            <div className="shrink-0 px-3 sm:px-5 pt-2 pb-safe bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)]/95 to-transparent">
+            <div className="relative shrink-0 px-3 sm:px-5 pt-2 pb-safe bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)]/95 to-transparent">
+              {showScrollBottom && (
+                <button
+                  type="button"
+                  onClick={scrollToLatest}
+                  aria-label="Scroll to latest message"
+                  title="Scroll to latest message"
+                  className="absolute -top-10 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-3 py-1.5 rounded-full glass-panel shadow-[var(--shadow-md)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)] transition-all cursor-pointer animate-fade-slide"
+                >
+                  <i className="bx bx-down-arrow-alt text-base text-[var(--accent)]" aria-hidden="true" />
+                  Latest
+                </button>
+              )}
               <Composer
                 value={composerValue}
                 onChange={setComposerValue}
@@ -1051,6 +1113,29 @@ export const App: React.FC = () => {
             question={reportTarget.question}
             onClose={() => setReportTarget(null)}
             onNotify={notify}
+          />
+        </Suspense>
+      )}
+
+      {commandOpen && (
+        <Suspense fallback={null}>
+          <LazyCommandPalette
+            open={commandOpen}
+            onClose={() => setCommandOpen(false)}
+            conversations={conversations}
+            selectedModelId={preferences.modelId}
+            resolvedTheme={resolvedTheme}
+            onNewChat={handleNewChat}
+            onSelectConversation={handleSelectConversation}
+            onSelectModel={(modelId) => {
+              updatePreferences({ modelId });
+              notify('Model updated. It will initialize on your next prompt.', 'info');
+            }}
+            onToggleTheme={() =>
+              updatePreferences({ theme: resolvedTheme === 'dark' ? 'light' : 'dark' })
+            }
+            onOpenSettings={openSettings}
+            onToggleSidebar={() => setSidebarOpen((v) => !v)}
           />
         </Suspense>
       )}

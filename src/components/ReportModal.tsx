@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { ChatMessage } from '../types';
 import { buildGitHubReportUrl, generateId } from '../services/sanitizer';
 import { saveReports, loadReports } from '../services/storage';
@@ -27,6 +27,15 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 }) => {
   const [reason, setReason] = useState(REASONS[0]);
   const [correction, setCorrection] = useState('');
+
+  useEffect(() => {
+    if (!message) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [message, onClose]);
 
   if (!message) return null;
 

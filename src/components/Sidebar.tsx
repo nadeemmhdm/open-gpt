@@ -222,35 +222,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         </form>
                       ) : (
                         <div
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => {
-                            onSelectConversation(conv.id);
-                            onCloseMobile();
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              onSelectConversation(conv.id);
-                              onCloseMobile();
-                            }
-                          }}
-                          title={`${conv.title} · Auto-deletes in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`}
-                          className={`flex items-center gap-1.5 rounded-xl px-2.5 py-2 transition-colors cursor-pointer ${
+                          className={`flex items-center gap-1.5 rounded-xl px-2 py-1.5 transition-colors ${
                             isActive
                               ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-sm)] border border-[var(--border-subtle)]'
                               : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] border border-transparent'
                           }`}
                         >
-                          <i
-                            className={`bx bx-message-rounded-dots text-sm shrink-0 ${
-                              isActive ? 'text-[var(--accent)]' : 'opacity-60'
-                            }`}
-                            aria-hidden="true"
-                          />
-                          <span className="flex-1 min-w-0 truncate text-xs font-medium">
-                            {conv.title}
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onSelectConversation(conv.id);
+                              onCloseMobile();
+                            }}
+                            title={`${conv.title} · Auto-deletes in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`}
+                            className="flex-1 min-w-0 flex items-center gap-2 text-left py-0.5 cursor-pointer"
+                          >
+                            <i
+                              className={`bx bx-message-rounded-dots text-sm shrink-0 ${
+                                isActive ? 'text-[var(--accent)]' : 'opacity-60'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span className="flex-1 min-w-0 truncate text-xs font-medium">
+                              {conv.title}
+                            </span>
+                          </button>
 
                           {daysLeft <= 5 && (
                             <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-[var(--warning)] shrink-0 group-hover:hidden">

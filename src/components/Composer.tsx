@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { QueueItem, ResponseStyleId } from '../types';
 import { RESPONSE_STYLES } from '../config/models';
+import { MAX_PROMPT_LENGTH } from '../services/sanitizer';
 
 interface ComposerProps {
   value: string;
@@ -205,6 +206,7 @@ export const Composer: React.FC<ComposerProps> = ({
           <textarea
             ref={textareaRef}
             rows={centered ? 2 : 1}
+            maxLength={MAX_PROMPT_LENGTH}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -294,6 +296,18 @@ export const Composer: React.FC<ComposerProps> = ({
               <i className="bx bx-globe text-sm" aria-hidden="true" />
               <span className="hidden sm:inline">Search</span>
             </button>
+
+            {value.length > MAX_PROMPT_LENGTH * 0.75 && (
+              <span
+                className={`text-[10px] font-mono px-2 ${
+                  value.length >= MAX_PROMPT_LENGTH
+                    ? 'text-[var(--danger)] font-semibold'
+                    : 'text-[var(--text-muted)]'
+                }`}
+              >
+                {value.length.toLocaleString()}/{MAX_PROMPT_LENGTH.toLocaleString()}
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5">

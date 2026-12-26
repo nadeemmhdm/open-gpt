@@ -48,6 +48,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   }, [open, initialTab, preferences.displayName]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const tabs: Array<{ id: typeof tab; label: string; icon: string }> = [
