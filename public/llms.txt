@@ -1,6 +1,6 @@
 # Open GPT
 
-> Free, public, privacy-first AI assistant powered by **Open Lite** (an Open AI model), running directly in the visitor's browser via WebGPU and WebAssembly. No login, no account, and no backend server.
+> Free, public, privacy-first AI assistant powered by **Open Lite** (an Open GPT model), running directly in the visitor's browser via WebGPU and WebAssembly. No login, no account, and no backend server.
 
 ## URLs
 - Live App: https://ai.qezvo.in/
@@ -10,7 +10,7 @@
 
 ## Developer & Identity
 - Platform Name: Open GPT
-- AI Model Name: Open Lite (Open AI model)
+- AI Model Name: Open Lite (Open GPT model)
 - Developer / Maintainer: Nadeem (`nadeemmhdm`)
 
 ## Capabilities

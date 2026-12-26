@@ -52,8 +52,6 @@ hljs.registerLanguage('md', markdown);
 hljs.registerLanguage('yaml', yaml);
 hljs.registerLanguage('yml', yaml);
 
-// Extended safe schema: allows underline <u>, <br>, and safe markdown/math classes,
-// strips scripts, event handlers, iframes, styles, and external <img> tracking pixels.
 const SANITIZE_SCHEMA = {
   ...defaultSchema,
   tagNames: [...(defaultSchema.tagNames ?? []).filter((t) => t !== 'img'), 'u', 'sub', 'sup', 'mark', 'br'],
@@ -75,8 +73,16 @@ interface CodeBlockProps {
   code: string;
 }
 
+/**
+ * Separate, dedicated code view container with syntax highlighting,
+ * line count, Word Wrap toggle, Collapse toggle, and crisp Copy Code button.
+ */
 const CodeBlock: React.FC<CodeBlockProps> = ({ language, code }) => {
   const [copied, setCopied] = useState(false);
+  const [wrapped, setWrapped] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  const lineCount = useMemo(() => code.split('\n').length, [code]);
 
   const highlightedHtml = useMemo(() => {
     const safeCfg = { ALLOWED_TAGS: ['span'], ALLOWED_ATTR: ['class'] };
@@ -101,30 +107,92 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, code }) => {
   };
 
   return (
-    <div className="my-3.5 rounded-xl overflow-hidden border border-white/10 bg-[#1c2128] text-[#adbac7] shadow-[var(--shadow-sm)]">
-      <div className="flex items-center justify-between px-3.5 py-2 bg-[#22272e] border-b border-white/8 text-xs">
-        <span className="font-mono uppercase tracking-wider text-[11px] text-[#9aa5b1]">
-          {language || 'code'}
-        </span>
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium text-[#d1d7e0] hover:bg-white/10 transition-colors cursor-pointer"
-          aria-label="Copy code block"
-        >
-          <i className={`bx ${copied ? 'bx-check text-emerald-400' : 'bx-copy'} text-sm`} aria-hidden="true" />
-          {copied ? 'Copied' : 'Copy code'}
-        </button>
+    <section
+      aria-label={`${language || 'Code'} block`}
+      className="my-4 rounded-2xl overflow-hidden border border-[#373e47] bg-[#161b22] text-[#d1d7e0] shadow-[var(--shadow-md)]"
+    >
+      {/* Dedicated Header Bar */}
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#21262d] border-b border-white/10 text-xs">
+        <div className="flex items-center gap-2 min-w-0">
+          <i className="bx bx-code-alt text-base text-[#2dd4bf] shrink-0" aria-hidden="true" />
+          <span className="font-mono font-semibold uppercase tracking-wider text-[11px] text-[#e6edf3]">
+            {language || 'code'}
+          </span>
+          <span className="text-[10px] font-mono text-[#8b949e] shrink-0">
+            {lineCount} {lineCount === 1 ? 'line' : 'lines'}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setWrapped((w) => !w)}
+            aria-pressed={wrapped}
+            title={wrapped ? 'Disable line wrap' : 'Wrap long lines'}
+            aria-label={wrapped ? 'Disable line wrap' : 'Wrap long lines'}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+              wrapped
+                ? 'bg-white/15 text-white'
+                : 'text-[#9aa5b1] hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <i className="bx bx-align-left text-sm" aria-hidden="true" />
+            <span className="hidden sm:inline">Wrap</span>
+          </button>
+
+          {lineCount > 10 && (
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              title={collapsed ? 'Expand code' : 'Collapse code'}
+              aria-label={collapsed ? 'Expand code' : 'Collapse code'}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-[#9aa5b1] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              <i
+                className={`bx ${collapsed ? 'bx-chevron-down' : 'bx-chevron-up'} text-sm`}
+                aria-hidden="true"
+              />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-[#2dd4bf]/20 text-[#f0f6fc] hover:text-[#5eead4] transition-colors cursor-pointer"
+            aria-label={copied ? 'Code copied' : 'Copy code'}
+            title={copied ? 'Copied!' : 'Copy code'}
+          >
+            <i
+              className={`bx ${copied ? 'bx-check text-emerald-400' : 'bx-copy'} text-sm`}
+              aria-hidden="true"
+            />
+            <span>{copied ? 'Copied' : 'Copy code'}</span>
+          </button>
+        </div>
       </div>
-      <div className="overflow-x-auto custom-scroll p-3.5 text-[13px] leading-relaxed font-mono">
-        <pre className="m-0 bg-transparent p-0">
-          <code
-            className={`hljs ${language ? `language-${language}` : ''}`}
-            dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-          />
-        </pre>
-      </div>
-    </div>
+
+      {/* Separate Code Body */}
+      {!collapsed && (
+        <div className="flex overflow-x-auto custom-scroll p-3.5 text-[13px] leading-[1.65] font-mono">
+          {!wrapped && (
+            <div
+              aria-hidden="true"
+              className="select-none pr-3.5 mr-3.5 border-r border-white/10 text-right text-[#6e7681] shrink-0"
+            >
+              {Array.from({ length: lineCount }, (_, i) => (
+                <div key={i}>{i + 1}</div>
+              ))}
+            </div>
+          )}
+          <pre className={`m-0 bg-transparent p-0 flex-1 ${wrapped ? 'whitespace-pre-wrap break-words' : 'whitespace-pre'}`}>
+            <code
+              className={`hljs ${language ? `language-${language}` : ''}`}
+              dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+            />
+          </pre>
+        </div>
+      )}
+    </section>
   );
 };
 

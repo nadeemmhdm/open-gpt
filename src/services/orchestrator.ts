@@ -22,6 +22,10 @@ export interface OrchestratorResult {
   stopped: boolean;
 }
 
+function briefDelay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function quickLooksLikeMath(input: string): boolean {
   const s = input.toLowerCase();
   return (
@@ -45,8 +49,8 @@ function quickLooksLikeCoding(input: string): boolean {
 }
 
 /**
- * Checks whether the user is asking directly about the AI's identity or model name.
- * Ensures consistent branding as "Open Lite" (an Open AI model) without small-model drift.
+ * Checks whether the user is asking directly about the AI's identity, developer,
+ * platform, or model name. Always responds consistently as Open Lite (an Open GPT model).
  */
 function getIdentityReply(input: string, style: ResponseStyleId): string | null {
   const s = input.toLowerCase().trim().replace(/[?.!,]+$/g, '');
@@ -78,48 +82,48 @@ function getIdentityReply(input: string, style: ResponseStyleId): string | null 
   if (asksDeveloper || asksPlatform) {
     if (isMl) {
       if (style === 'direct') {
-        return 'ഈ പ്ലാറ്റ്ഫോമിന്റെ പേര് **Open GPT** എന്നാണ്. ഇത് വികസിപ്പിച്ചത് **Nadeem (nadeemmhdm)** ആണ്, ഇതിൽ പ്രവർത്തിക്കുന്നത് **Open Lite** (**Open AI**) മോഡലാണ്.';
+        return 'ഈ പ്ലാറ്റ്ഫോമിന്റെ പേര് **Open GPT** എന്നാണ്. ഇത് വികസിപ്പിച്ചത് **Nadeem (`nadeemmhdm`)** ആണ്, ഇതിൽ പ്രവർത്തിക്കുന്നത് **Open Lite** (**Open GPT** മോഡൽ) ആണ്.';
       }
-      return 'ഈ പ്ലാറ്റ്ഫോമിന്റെ പേര് **Open GPT** എന്നാണ് — **Open Lite** (**Open AI** മോഡൽ) ഉപയോഗിച്ച് പ്രവർത്തിക്കുന്ന ഒരു പബ്ലിക് ഇൻ-ബ്രൗസർ AI അസിസ്റ്റന്റ്. ഇത് **Nadeem (`nadeemmhdm`)** വികസിപ്പിച്ച് പരിപാലിക്കുന്ന ഓപ്പൺ-സോഴ്സ് പ്രൊജക്റ്റാണ്.';
+      return 'ഈ പ്ലാറ്റ്ഫോമിന്റെ പേര് **Open GPT** എന്നാണ് — **Open Lite** (**Open GPT** മോഡൽ) ഉപയോഗിച്ച് പ്രവർത്തിക്കുന്ന ഒരു പബ്ലിക് ഇൻ-ബ്രൗസർ AI അസിസ്റ്റന്റ്. ഇത് **Nadeem (`nadeemmhdm`)** വികസിപ്പിച്ച് പരിപാലിക്കുന്ന ഓപ്പൺ-സോഴ്സ് പ്രൊജക്റ്റാണ്.';
     }
     if (style === 'direct') {
-      return 'This platform is **Open GPT**, developed by **Nadeem** (`nadeemmhdm`), powered by the **Open Lite** (**Open AI**) model.';
+      return 'This platform is **Open GPT**, developed by **Nadeem** (`nadeemmhdm`), powered by **Open Lite**, an **Open GPT** model.';
     }
     if (style === 'bullets') {
       return [
         '- **Platform name:** Open GPT',
         '- **Developer:** Nadeem (`nadeemmhdm`)',
-        '- **AI Model:** Open Lite (Open AI model)',
+        '- **AI Model:** Open Lite (Open GPT model)',
         '- **Website:** https://ai.qezvo.in/',
       ].join('\n');
     }
-    return 'This platform is **Open GPT**, developed and maintained by **Nadeem** (`nadeemmhdm`). It runs **Open Lite**, an **Open AI** model, directly inside your browser — free, private, and with no login required.';
+    return 'This platform is **Open GPT**, developed and maintained by **Nadeem** (`nadeemmhdm`). It runs **Open Lite**, an **Open GPT** model, directly inside your browser — free, private, and with no login required.';
   }
 
   if (isMl) {
     if (style === 'direct') {
-      return 'ഞാൻ **Open GPT** പ്ലാറ്റ്ഫോമിലെ **Open Lite** (**Open AI**) മോഡലാണ്.';
+      return 'ഞാൻ **Open GPT** പ്ലാറ്റ്ഫോമിലെ **Open Lite** (**Open GPT** മോഡൽ) ആണ്.';
     }
-    return 'ഞാൻ **Open GPT** പ്ലാറ്റ്ഫോമിൽ പ്രവർത്തിക്കുന്ന **Open Lite** എന്ന **Open AI** മോഡലാണ് — ചോദ്യങ്ങൾക്ക് മറുപടി നൽകാനും, കണക്കുകൾ ചെയ്യാനും, കോഡിംഗ് സഹായിക്കാനും, എഴുത്തുകൾ തയ്യാറാക്കാനും ബ്രൗസറിൽ തന്നെ പ്രവർത്തിക്കുന്ന AI അസിസ്റ്റന്റ്.';
+    return 'ഞാൻ **Open GPT** പ്ലാറ്റ്ഫോമിൽ പ്രവർത്തിക്കുന്ന **Open Lite** എന്ന **Open GPT** മോഡലാണ് — ചോദ്യങ്ങൾക്ക് മറുപടി നൽകാനും, കണക്കുകൾ ചെയ്യാനും, കോഡിംഗ് സഹായിക്കാനും, എഴുത്തുകൾ തയ്യാറാക്കാനും ബ്രൗസറിൽ തന്നെ പ്രവർത്തിക്കുന്ന AI അസിസ്റ്റന്റ്.';
   }
 
   if (style === 'direct') {
-    return 'I am **Open Lite**, an **Open AI** model on **Open GPT**.';
+    return 'I am **Open Lite**, an **Open GPT** model.';
   }
   if (style === 'bullets') {
     return [
-      'I am an **Open AI** model.',
+      'I am an **Open GPT** model.',
       '- **Model name:** Open Lite',
       '- **Platform:** Open GPT',
       '- **Developer:** Nadeem (`nadeemmhdm`)',
       '- **Runs:** Directly in your browser with no login required',
     ].join('\n');
   }
-  return 'I am **Open Lite**, an **Open AI** model powering **Open GPT**. I can help you with questions, math, coding, writing, translation, and Malayalam or English conversations — running right in your browser.';
+  return 'I am **Open Lite**, an **Open GPT** model powering **Open GPT**. I can help you with questions, math, coding, writing, translation, and Malayalam or English conversations — running right in your browser.';
 }
 
 /**
- * Compact system prompt keeping responses fast while setting Open Lite / Open AI behavior.
+ * Compact system prompt keeping responses fast while setting Open Lite / Open GPT behavior.
  */
 function buildSystemPrompt(params: {
   style: ResponseStyleId;
@@ -131,7 +135,7 @@ function buildSystemPrompt(params: {
     RESPONSE_STYLES.find((s) => s.id === params.style) ?? RESPONSE_STYLES[0];
 
   const parts = [
-    `You are Open Lite, an accurate and helpful Open AI model on the Open GPT platform (developed by Nadeem / nadeemmhdm). Never claim to be ChatGPT, Qwen, or created by Alibaba. Never invent fake URLs. ${styleCfg.instruction}`,
+    `You are Open Lite, an accurate and helpful Open GPT model on the Open GPT platform (developed by Nadeem / nadeemmhdm). Never claim to be ChatGPT, OpenAI, Qwen, or created by Alibaba. Never invent fake URLs. Format any code cleanly inside fenced markdown code blocks with the language name. ${styleCfg.instruction}`,
   ];
 
   if (params.displayName.trim()) {
@@ -167,9 +171,14 @@ export async function runAssistantPipeline(
   const { prompt, style } = params;
   const isMl = detectMalayalam(prompt);
 
-  // Step 1: Consistent Open AI / Open Lite model identity behavior
+  // Step 1: Open GPT / Open Lite identity behavior (with natural loading indicator!)
   const identityReply = getIdentityReply(prompt, style);
   if (identityReply) {
+    callbacks.onPhase('thinking', 'Understanding your question...');
+    await briefDelay(580);
+    if (params.isCancelled()) {
+      return { content: '', sourceType: 'llm', stopped: true };
+    }
     callbacks.onPartialUpdate(identityReply, { sourceType: 'llm' });
     return {
       content: identityReply,
@@ -178,9 +187,14 @@ export async function runAssistantPipeline(
     };
   }
 
-  // Step 1.5: Verified official website links (e.g. "send chatgpt link")
+  // Step 1.5: Verified official website links (with natural loading indicator!)
   const siteMatch = findRequestedWebsiteLink(prompt);
   if (siteMatch) {
+    callbacks.onPhase('searching', 'Finding verified official link...');
+    await briefDelay(520);
+    if (params.isCancelled()) {
+      return { content: '', sourceType: 'search', stopped: true };
+    }
     const src: SourceLink[] = [
       {
         title: siteMatch.site.name,
@@ -200,12 +214,16 @@ export async function runAssistantPipeline(
     };
   }
 
-  // Step 2: Exact deterministic math & logic engine (lazy-loaded on demand)
+  // Step 2: Exact deterministic math & logic engine (lazy-loaded + smooth loading state)
   if (quickLooksLikeMath(prompt)) {
     callbacks.onPhase('calculating', 'Checking the calculation...');
     const { solveMathQuery } = await import('./mathEngine');
     const mathSol = solveMathQuery(prompt, style);
     if (mathSol) {
+      await briefDelay(480);
+      if (params.isCancelled()) {
+        return { content: '', sourceType: 'math', stopped: true };
+      }
       callbacks.onPhase('calculating', 'Working through the steps...');
       callbacks.onPartialUpdate(mathSol.markdown, { sourceType: 'math' });
       return {
