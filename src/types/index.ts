@@ -2,12 +2,13 @@ export type Role = 'user' | 'assistant' | 'system';
 
 export type ResponseStyleId =
   | 'balanced'
+  | 'friendly'
+  | 'professional'
   | 'direct'
   | 'detailed'
   | 'step-by-step'
   | 'beginner'
-  | 'bullets'
-  | 'professional';
+  | 'bullets';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 

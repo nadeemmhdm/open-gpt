@@ -32,10 +32,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Run math, logic, and security tests
+      - name: Run math, logic, security, and platform knowledge tests
         run: |
           node --experimental-strip-types tests/mathEngine.test.ts
           node --experimental-strip-types tests/security.test.ts
+          node --experimental-strip-types tests/platformKnowledge.test.ts
 
       - name: Type-check and build production bundle
         run: npm run build

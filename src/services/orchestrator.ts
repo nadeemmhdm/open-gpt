@@ -7,6 +7,7 @@ import type {
 import { RESPONSE_STYLES } from '../config/models';
 import { performWebSearch, shouldTriggerWebSearch } from './webSearch';
 import { findRequestedWebsiteLink } from './linkDirectory';
+import { PLATFORM_SYSTEM_FACTS, matchPlatformKnowledge } from './platformKnowledge';
 import { aiEngine } from './aiEngine';
 import { detectMalayalam } from './sanitizer';
 
@@ -49,81 +50,8 @@ function quickLooksLikeCoding(input: string): boolean {
 }
 
 /**
- * Checks whether the user is asking directly about the AI's identity, developer,
- * platform, or model name. Always responds consistently as Open Lite (an Open GPT model).
- */
-function getIdentityReply(input: string, style: ResponseStyleId): string | null {
-  const s = input.toLowerCase().trim().replace(/[?.!,]+$/g, '');
-  const isMl = detectMalayalam(input);
-
-  const asksDeveloper =
-    /\b(your|you|youre|u|this\s+(platform|app|site|website|ai|bot|model))\s+(developer|creator|maker|founder|owner|author|builder)(\s+name)?\b/.test(s) ||
-    /\b(developer|creator|maker|founder|owner|author)(\s+name)?\s+of\s+(you|this|open\s*gpt|open\s*lite)\b/.test(s) ||
-    /^(developer|creator|maker|founder|owner)\s*(name)?$/.test(s) ||
-    /\bwho\s+(developed|created|built|made|owns|founded)\s+(you|this|open\s*gpt|open\s*lite)\b/.test(s);
-
-  const asksPlatform =
-    /\b(platform|website|site|app)\s+name\b/.test(s) ||
-    /\bwhat\s+(is\s+)?this\s+(platform|website|site|app)\b/.test(s) ||
-    /(പ്ലാറ്റ്ഫോം|ഡെവലപ്പർ|നിർമ്മിച്ച|ഉണ്ടാക്കിയ)/.test(input);
-
-  const asksModelName =
-    /\b(what|which)\s+(ai\s+)?model(\s+name)?\s+(are\s+you|is\s+this|do\s+you\s+use|you\s+use|is\s+it)\b/.test(s) ||
-    /\b(your|this)\s+(ai\s+)?model(\s+name)?\b/.test(s) ||
-    /\bmodel\s+name\b/.test(s) ||
-    /\b(which|what)\s+ai\s+are\s+you\b/.test(s) ||
-    /\bwho\s+(are\s+you|made\s+you|built\s+you|created\s+you|developed\s+you)\b/.test(s) ||
-    /\bwhat\s+is\s+your\s+name\b/.test(s) ||
-    /\bare\s+you\s+(an?\s+)?(open\s*ai|chatgpt|qwen|llama|claude|gemini)\b/.test(s) ||
-    /(നീ\s*ആരാണ്|ഏത്\s*മോഡൽ|മോഡൽ\s*പേര്|നിന്റെ\s*പേര്)/.test(input);
-
-  if (!asksDeveloper && !asksPlatform && !asksModelName) return null;
-
-  if (asksDeveloper || asksPlatform) {
-    if (isMl) {
-      if (style === 'direct') {
-        return 'ഈ പ്ലാറ്റ്ഫോമിന്റെ പേര് **Open GPT** എന്നാണ്. ഇത് വികസിപ്പിച്ചത് **Nadeem (`nadeemmhdm`)** ആണ്, ഇതിൽ പ്രവർത്തിക്കുന്നത് **Open Lite** (**Open GPT** മോഡൽ) ആണ്.';
-      }
-      return 'ഈ പ്ലാറ്റ്ഫോമിന്റെ പേര് **Open GPT** എന്നാണ് — **Open Lite** (**Open GPT** മോഡൽ) ഉപയോഗിച്ച് പ്രവർത്തിക്കുന്ന ഒരു പബ്ലിക് ഇൻ-ബ്രൗസർ AI അസിസ്റ്റന്റ്. ഇത് **Nadeem (`nadeemmhdm`)** വികസിപ്പിച്ച് പരിപാലിക്കുന്ന ഓപ്പൺ-സോഴ്സ് പ്രൊജക്റ്റാണ്.';
-    }
-    if (style === 'direct') {
-      return 'This platform is **Open GPT**, developed by **Nadeem** (`nadeemmhdm`), powered by **Open Lite**, an **Open GPT** model.';
-    }
-    if (style === 'bullets') {
-      return [
-        '- **Platform name:** Open GPT',
-        '- **Developer:** Nadeem (`nadeemmhdm`)',
-        '- **AI Model:** Open Lite (Open GPT model)',
-        '- **Website:** https://ai.qezvo.in/',
-      ].join('\n');
-    }
-    return 'This platform is **Open GPT**, developed and maintained by **Nadeem** (`nadeemmhdm`). It runs **Open Lite**, an **Open GPT** model, directly inside your browser — free, private, and with no login required.';
-  }
-
-  if (isMl) {
-    if (style === 'direct') {
-      return 'ഞാൻ **Open GPT** പ്ലാറ്റ്ഫോമിലെ **Open Lite** (**Open GPT** മോഡൽ) ആണ്.';
-    }
-    return 'ഞാൻ **Open GPT** പ്ലാറ്റ്ഫോമിൽ പ്രവർത്തിക്കുന്ന **Open Lite** എന്ന **Open GPT** മോഡലാണ് — ചോദ്യങ്ങൾക്ക് മറുപടി നൽകാനും, കണക്കുകൾ ചെയ്യാനും, കോഡിംഗ് സഹായിക്കാനും, എഴുത്തുകൾ തയ്യാറാക്കാനും ബ്രൗസറിൽ തന്നെ പ്രവർത്തിക്കുന്ന AI അസിസ്റ്റന്റ്.';
-  }
-
-  if (style === 'direct') {
-    return 'I am **Open Lite**, an **Open GPT** model.';
-  }
-  if (style === 'bullets') {
-    return [
-      'I am an **Open GPT** model.',
-      '- **Model name:** Open Lite',
-      '- **Platform:** Open GPT',
-      '- **Developer:** Nadeem (`nadeemmhdm`)',
-      '- **Runs:** Directly in your browser with no login required',
-    ].join('\n');
-  }
-  return 'I am **Open Lite**, an **Open GPT** model powering **Open GPT**. I can help you with questions, math, coding, writing, translation, and Malayalam or English conversations — running right in your browser.';
-}
-
-/**
- * Compact system prompt keeping responses fast while setting Open Lite / Open GPT behavior.
+ * Compact system prompt setting Open Lite (Open GPT model) identity, user-name
+ * separation (never confuse user's name with AI's name), and verified platform facts.
  */
 function buildSystemPrompt(params: {
   style: ResponseStyleId;
@@ -133,14 +61,19 @@ function buildSystemPrompt(params: {
 }): string {
   const styleCfg =
     RESPONSE_STYLES.find((s) => s.id === params.style) ?? RESPONSE_STYLES[0];
+  const cleanName = params.displayName.trim();
 
   const parts = [
-    `You are Open Lite, an accurate and helpful Open GPT model on the Open GPT platform (developed by Nadeem / nadeemmhdm). Never claim to be ChatGPT, OpenAI, Qwen, or created by Alibaba. Never invent fake URLs. Format any code cleanly inside fenced markdown code blocks with the language name. ${styleCfg.instruction}`,
+    `Your name is Open Lite. You are an accurate, helpful Open GPT model on the Open GPT platform (developed by Nadeem / nadeemmhdm). Never claim to be ChatGPT, OpenAI, Qwen, or created by Alibaba. Never invent fake URLs. Format any code cleanly inside fenced markdown code blocks with the language name. ${styleCfg.instruction}`,
   ];
 
-  if (params.displayName.trim()) {
-    parts.push(`User name: ${params.displayName.trim()}.`);
+  if (cleanName) {
+    parts.push(
+      `The user you are chatting with is named ${cleanName}. Address them warmly as ${cleanName} when appropriate, and NEVER say your own name is ${cleanName}.`
+    );
   }
+
+  parts.push(PLATFORM_SYSTEM_FACTS);
 
   if (params.isMalayalam) {
     parts.push('Reply naturally in Malayalam.');
@@ -171,17 +104,24 @@ export async function runAssistantPipeline(
   const { prompt, style } = params;
   const isMl = detectMalayalam(prompt);
 
-  // Step 1: Open GPT / Open Lite identity behavior (with natural loading indicator!)
-  const identityReply = getIdentityReply(prompt, style);
-  if (identityReply) {
-    callbacks.onPhase('thinking', 'Understanding your question...');
-    await briefDelay(580);
+  // Step 1: Verified Open GPT identity, user-name distinction, greetings, features,
+  // security, models, and help (with natural loading animation!)
+  const knowledgeMatch = matchPlatformKnowledge(prompt, style, params.displayName);
+  if (knowledgeMatch) {
+    const statusLabel =
+      knowledgeMatch.category === 'security'
+        ? 'Checking security details...'
+        : knowledgeMatch.category === 'features' || knowledgeMatch.category === 'models'
+          ? 'Preparing Open GPT overview...'
+          : 'Understanding your question...';
+    callbacks.onPhase('thinking', statusLabel);
+    await briefDelay(520);
     if (params.isCancelled()) {
       return { content: '', sourceType: 'llm', stopped: true };
     }
-    callbacks.onPartialUpdate(identityReply, { sourceType: 'llm' });
+    callbacks.onPartialUpdate(knowledgeMatch.reply, { sourceType: 'llm' });
     return {
-      content: identityReply,
+      content: knowledgeMatch.reply,
       sourceType: 'llm',
       stopped: false,
     };

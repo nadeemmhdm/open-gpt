@@ -71,7 +71,23 @@ export const RESPONSE_STYLES: ResponseStyleConfig[] = [
     shortLabel: 'Balanced',
     icon: 'bx-slider-alt',
     description: 'Clear, natural, well-structured answer.',
-    instruction: 'Answer clearly and concisely.',
+    instruction: 'Answer clearly, accurately, and concisely.',
+  },
+  {
+    id: 'friendly',
+    label: 'Friendly',
+    shortLabel: 'Friendly',
+    icon: 'bx-smile',
+    description: 'Warm, approachable, encouraging conversational tone.',
+    instruction: 'Respond in a warm, friendly, encouraging, and approachable tone while staying accurate and helpful.',
+  },
+  {
+    id: 'professional',
+    label: 'Professional',
+    shortLabel: 'Pro',
+    icon: 'bx-briefcase-alt-2',
+    description: 'Executive, polished, precise, structured tone.',
+    instruction: 'Use a polished, objective, well-structured professional tone suitable for work or documentation.',
   },
   {
     id: 'direct',
@@ -87,7 +103,7 @@ export const RESPONSE_STYLES: ResponseStyleConfig[] = [
     shortLabel: 'Detailed',
     icon: 'bx-book-open',
     description: 'Thorough explanation with context and examples.',
-    instruction: 'Explain thoroughly with examples.',
+    instruction: 'Explain thoroughly with clear headings, context, and practical examples.',
   },
   {
     id: 'step-by-step',
@@ -95,7 +111,7 @@ export const RESPONSE_STYLES: ResponseStyleConfig[] = [
     shortLabel: 'Steps',
     icon: 'bx-list-ol',
     description: 'Numbered logical walkthrough from start to finish.',
-    instruction: 'Explain in numbered steps.',
+    instruction: 'Explain in clear numbered steps from start to finish.',
   },
   {
     id: 'beginner',
@@ -103,7 +119,7 @@ export const RESPONSE_STYLES: ResponseStyleConfig[] = [
     shortLabel: 'Simple',
     icon: 'bx-bulb',
     description: 'Plain language with everyday analogies.',
-    instruction: 'Explain simply for a beginner.',
+    instruction: 'Explain simply for a beginner using everyday analogies and minimal jargon.',
   },
   {
     id: 'bullets',
@@ -111,15 +127,7 @@ export const RESPONSE_STYLES: ResponseStyleConfig[] = [
     shortLabel: 'Bullets',
     icon: 'bx-list-ul',
     description: 'Scannable summary of key takeaways.',
-    instruction: 'Answer using concise bullet points.',
-  },
-  {
-    id: 'professional',
-    label: 'Professional',
-    shortLabel: 'Pro',
-    icon: 'bx-briefcase-alt-2',
-    description: 'Executive, polished, precise tone.',
-    instruction: 'Use a concise, professional tone.',
+    instruction: 'Answer using concise, scannable bullet points.',
   },
 ];
 
@@ -132,6 +140,18 @@ export const GREETING_TEMPLATES: string[] = [
   "Have a question{name}? I'm listening.",
   'Good to see you{name}. Where should we start?',
   'Bring a tough problem or a fresh idea{name}.',
+  'Hello{name}! Ask anything — math, code, writing, or ideas.',
+  'Great to have you here{name}. What is on your mind?',
+  "Need a quick answer or a deep dive{name}? I'm ready.",
+  'Let us build, write, or figure something out{name}.',
+  'Welcome back{name}! Ready to dive in?',
+  'Hi{name}! Tell me what you are working on today.',
+  'Curious about something{name}? Let us explore it together.',
+  'Your private desktop AI is ready{name}. Ask away!',
+  'നമസ്കാരം{name}! ഇന്ന് നമുക്ക് എന്ത് ചോദിക്കാം?',
+  'Sharp answers, clean code, exact math — ready when you are{name}.',
+  'Thinking through a project{name}? Let us break it down.',
+  'Ask boldly{name} — friendly help or pro-level detail on demand.',
 ];
 
 export interface QuickActionCard {
@@ -205,8 +225,8 @@ export function formatGreeting(displayName: string, templateIndex?: number): str
 
 export function getTimeSubtitle(): string {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Fast, private open-weight AI running right in your browser — fresh start for your morning.';
-  if (hour < 17) return 'Fast, private open-weight AI running right in your browser — no login, no server required.';
-  if (hour < 21) return 'Fast, private open-weight AI running right in your browser — ready for evening deep dives.';
-  return 'Fast, private open-weight AI running right in your browser — quiet, fast, and always local.';
+  if (hour < 12) return 'Good morning — Open Lite (an Open GPT model) runs privately right in your browser.';
+  if (hour < 17) return 'Good afternoon — fast, private Open GPT inference with no login or backend server.';
+  if (hour < 21) return 'Good evening — ready for coding, exact math, writing, or English & Malayalam chat.';
+  return 'Quiet night mode — your private Open GPT assistant is ready whenever inspiration strikes.';
 }

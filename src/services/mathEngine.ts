@@ -67,6 +67,16 @@ function applyStyle(
       `Final result: **${summaryLine}**.`,
     ].join('\n');
   }
+  if (style === 'friendly') {
+    return [
+      `Great question! **${directAnswer}**`,
+      '',
+      'Here is how it works step by step:',
+      ...steps.map((s, i) => `${i + 1}. ${s}`),
+      '',
+      `So the final answer is **${summaryLine}**. Let me know if you'd like to try another one!`,
+    ].join('\n');
+  }
   if (style === 'professional') {
     return [
       `### Result`,
