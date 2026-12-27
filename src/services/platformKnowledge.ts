@@ -396,29 +396,35 @@ function buildSecurityReply(style: ResponseStyleId, isMl: boolean): string {
 function buildModelsReply(style: ResponseStyleId, isMl: boolean): string {
   if (isMl) {
     return [
-      '### **Open GPT** AI മോഡലുകൾ',
-      '- **Open Lite** (Default) — Qwen3-0.6B ONNX (`q4`, ~880 MB, 36T tokens). മികച്ച വേഗത, ഇംഗ്ലീഷ് & മലയാളം.',
-      '- **Open Lite Mini** — SmolLM2-360M (`q4`, ~370 MB). വേഗതയേറിയ ചെറിയ ഡൗൺലോഡ്.',
-      '- **Open Lite Pro** — Qwen3-1.7B ONNX (`q4`, ~2.0 GB, 36T tokens). ഉയർന്ന കൃത്യതയും ആഴത്തിലുള്ള കോഡിംഗും.',
+      '### **Open Lite** മോഡലുകൾ (Open GPT)',
+      '- **Open Lite** *(Default)* — ~880 MB (`q4`, 36T tokens). മികച്ച വേഗത, ഇംഗ്ലീഷ് & മലയാളം.',
+      '- **Open Lite Pro** — ~2.0 GB (`q4`, 36T tokens). ഉയർന്ന കൃത്യതയും ആഴത്തിലുള്ള കോഡിംഗും.',
+      '- **Open Lite Classic** — ~500 MB (`q4`). ഭാരം കുറഞ്ഞ മൾട്ടിലിംഗ്വൽ ഓൾ-റൗണ്ടർ.',
+      '- **Open Lite Mini** — ~370 MB (`q4`). വേഗതയേറിയ ചെറിയ ഡൗൺലോഡ്.',
+      '- **Open Lite Compact** — ~300 MB (`q4`). വേഗത്തിലുള്ള ചാറ്റിനും റീറൈറ്റിംഗിനും.',
+      '- **Open Lite Nano** — ~200 MB (`q4`). ഏറ്റവും ചെറിയ മോഡൽ.',
       '',
-      '> *ഓരോ മോഡലും ബ്രൗസറിൽ WebGPU (`q4`) വഴി പ്രവർത്തിക്കുന്നു; പിന്തുണ ഇല്ലെങ്കിൽ സ്വയമേവ WebAssembly (`q4`)-ലേക്ക് മാറും.*',
+      '> *ഓരോ Open Lite മോഡലും ബ്രൗസറിൽ WebGPU (`q4`) വഴി പ്രവർത്തിക്കുന്നു; പിന്തുണ ഇല്ലെങ്കിൽ സ്വയമേവ WebAssembly (`q4`)-ലേക്ക് മാറും.*',
     ].join('\n');
   }
 
   if (style === 'direct') {
-    return '**Open GPT** offers six on-device models, including the tiny Open Nano, Gemma Mini and Qwen Classic. The main options are **Open Lite** (default, ~880 MB, 36T tokens), **Open Lite Mini** (~370 MB, fastest), and **Open Lite Pro** (~2.0 GB, 36T tokens, highest accuracy) — all running locally via WebGPU/WASM `q4`.';
+    return '**Open GPT** offers six **Open Lite** models: **Open Lite** (default, ~880 MB, 36T tokens), **Open Lite Pro** (~2.0 GB, 36T tokens), **Open Lite Classic** (~500 MB, multilingual), **Open Lite Mini** (~370 MB), **Open Lite Compact** (~300 MB), and **Open Lite Nano** (~200 MB) — all running locally via WebGPU/WASM `q4`.';
   }
   return [
     '### Open Lite Models & How Open GPT Works',
-    '| Model | Download | Strengths | Best For |',
+    '| Model Name | Download | Strengths | Best For |',
     '| --- | --- | --- | --- |',
-    '| **Open Lite** *(Default)* | ~880 MB | Qwen3-0.6B ONNX (`q4`, **36T tokens**) | Everyday chat, math, coding, English & Malayalam |',
-    '| **Open Lite Mini** | ~370 MB | SmolLM2-360M (`q4`) | Fastest download & lower-RAM desktops |',
-    '| **Open Lite Pro** | ~2.0 GB | Qwen3-1.7B ONNX (`q4`, **36T tokens**) | Deepest coding, reasoning & multilingual quality |',
+    '| **Open Lite** *(Default)* | ~880 MB | `q4`, **36T tokens**, EN + മലയാളം | Everyday chat, math & coding |',
+    '| **Open Lite Pro** | ~2.0 GB | `q4`, **36T tokens**, EN + മലയാളം | Deepest coding, reasoning & multilingual quality |',
+    '| **Open Lite Classic** | ~500 MB | `q4`, EN + മലയാളം | Lighter all-rounder for chat & basic code |',
+    '| **Open Lite Mini** | ~370 MB | `q4`, fast English | Fastest everyday download & low RAM |',
+    '| **Open Lite Compact** | ~300 MB | `q4`, compact | Quick chat & rewriting on modest PCs |',
+    '| **Open Lite Nano** | ~200 MB | `q4`, smallest size | Weakest desktops & simple short replies |',
     '',
     '### How Open GPT Keeps Answers Accurate',
     'Because **Open GPT** runs statically in your browser (with zero backend server), it cannot retrain neural network weights on the fly. Instead, it combines:',
-    '1. **36T-token open-weight models** running locally via WebGPU `q4` (with automatic WASM `q4` fallback).',
+    '1. **Open Lite open-weight models** (including 36T-token models) running locally via WebGPU `q4` (with automatic WASM `q4` fallback).',
     '2. **Deterministic Math & Logic Engine** for exact calculations and step-by-step proofs.',
     '3. **Built-in Platform Knowledge** for accurate answers about Open GPT features, models, and security.',
     '4. **Live Public Web Search & Verified Links** when current facts or official URLs are needed.',

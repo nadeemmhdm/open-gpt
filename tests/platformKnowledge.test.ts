@@ -60,7 +60,15 @@ assert.ok(featHit.reply.includes('Professional'));
 const modelHit = matchPlatformKnowledge('which models are available?', 'balanced', 'Nadeem');
 assert.ok(modelHit && modelHit.category === 'models');
 assert.ok(modelHit.reply.includes('Open Lite Pro'));
+assert.ok(modelHit.reply.includes('Open Lite Classic'));
+assert.ok(modelHit.reply.includes('Open Lite Compact'));
+assert.ok(modelHit.reply.includes('Open Lite Nano'));
 assert.ok(modelHit.reply.includes('36T tokens'));
+assert.ok(!/Open Nano|Gemma Mini|Qwen Classic/.test(modelHit.reply), 'Must use Open Lite model names');
+
+const modelDirectHit = matchPlatformKnowledge('which models are available?', 'direct', 'Nadeem');
+assert.ok(modelDirectHit && modelDirectHit.reply.includes('Open Lite Nano'));
+assert.ok(!/Open Nano|Gemma Mini|Qwen Classic/.test(modelDirectHit.reply), 'Direct reply must use Open Lite model names');
 
 const helpHit = matchPlatformKnowledge('keyboard shortcuts', 'balanced', 'Nadeem');
 assert.ok(helpHit && helpHit.category === 'help');
