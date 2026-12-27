@@ -48,6 +48,8 @@ function clean(input: string): string {
   // Drop thousands separators, but keep the commas that list numbers for LCM / HCF.
   if (!/\b(lcm|hcf|gcd)\b/.test(s)) s = s.replace(/(\d),(?=\d{2,3}\b)/g, '$1');
   return s
+    // Drop polite lead-ins so "can you tell me the LCM of..." still matches.
+    .replace(/^(?:(?:can|could) you |please |tell me |hey )+/, '')
     .replace(/^(?:what is|whats|what's|find|calculate|the)\s+(?:the\s+)?/, '')
     .replace(/[?.\s]+$/, '')
     .trim();

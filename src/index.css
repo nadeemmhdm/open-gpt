@@ -487,3 +487,20 @@ input.outline-none:focus-visible {
 .logo-halo::before { content: ''; position: absolute; inset: -10px; border-radius: 1.4rem; border: 1px solid var(--accent); opacity: 0; animation: halo 1.6s ease-out 2; }
 @keyframes halo { from { transform: scale(0.85); opacity: 0.6; } to { transform: scale(1.25); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .logo-halo::before { animation: none; } }
+
+/* Motion: entrance once, then only in response to the person or while working */
+.og-card { transition: transform .18s ease, box-shadow .18s ease, border-color .18s; animation: fadeSlideUp .4s ease backwards; }
+.og-card:nth-child(2) { animation-delay: .06s; } .og-card:nth-child(3) { animation-delay: .12s; } .og-card:nth-child(4) { animation-delay: .18s; }
+.og-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.og-card:hover i { animation: wiggle .5s ease; }
+@keyframes wiggle { 30% { transform: rotate(-12deg) scale(1.15); } 65% { transform: rotate(9deg); } }
+button:active > i.bx { transform: scale(.82); }
+.think-label { background: linear-gradient(90deg, var(--text-muted) 30%, var(--accent) 50%, var(--text-muted) 70%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.8s linear infinite; }
+@keyframes shimmer { from { background-position: 120% 0; } to { background-position: -30% 0; } }
+.think-glyph { animation: flip .5s ease infinite alternate; }
+@keyframes flip { to { transform: rotate(12deg) scale(1.1); } }
+.og-prose > * { animation: fadeIn .25s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .og-card, .og-card:hover i, .think-glyph, .og-prose > * { animation: none; }
+  .think-label { animation: none; color: var(--text-secondary); background: none; }
+}

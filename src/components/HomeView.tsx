@@ -111,7 +111,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               key={card.id}
               type="button"
               onClick={() => onSend(card.prompt, card.style)}
-              className="group flex items-start gap-2.5 text-left px-3 py-2.5 rounded-xl bg-[var(--bg-surface)]/80 hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--accent)]/40 transition-colors cursor-pointer"
+              className="og-card group flex items-start gap-2.5 text-left px-3 py-2.5 rounded-xl bg-[var(--bg-surface)]/80 hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--accent)]/40 transition-colors cursor-pointer"
             >
               <span
                 className="w-7 h-7 rounded-lg shrink-0 inline-flex items-center justify-center mt-0.5 transition-transform group-hover:scale-105"

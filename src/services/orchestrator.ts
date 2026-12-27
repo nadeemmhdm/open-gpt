@@ -10,6 +10,7 @@ import { findRequestedWebsiteLink } from './linkDirectory';
 import { PLATFORM_SYSTEM_FACTS, matchPlatformKnowledge } from './platformKnowledge';
 import { aiEngine } from './aiEngine';
 import { solveLogic } from './logicEngine';
+import { correctSpelling } from './spelling';
 import { detectMalayalam } from './sanitizer';
 
 export interface OrchestratorCallbacks {
@@ -65,7 +66,7 @@ function buildSystemPrompt(params: {
   const cleanName = params.displayName.trim();
 
   const parts = [
-    `Your name is Open Lite. You are an accurate, helpful Open GPT model on the Open GPT platform (developed by Nadeem / nadeemmhdm). Never claim to be ChatGPT, OpenAI, Qwen, or created by Alibaba. Never invent fake URLs. Format any code cleanly inside fenced markdown code blocks with the language name. ${styleCfg.instruction}`,
+    `Your name is Open Lite. You are an accurate, helpful Open GPT model on the Open GPT platform (developed by Nadeem / nadeemmhdm). Never claim to be ChatGPT, OpenAI, Qwen, or created by Alibaba. Never invent fake URLs. Users may misspell words or write informally: work out what they mean and answer that. Use the earlier messages to understand follow-up questions. If a question is truly unclear, ask one short question. Format any code cleanly inside fenced markdown code blocks with the language name. ${styleCfg.instruction}`,
   ];
 
   if (cleanName) {
@@ -102,7 +103,10 @@ export async function runAssistantPipeline(
   },
   callbacks: OrchestratorCallbacks
 ): Promise<OrchestratorResult> {
-  const { prompt, style } = params;
+  const { style } = params;
+  const original = params.prompt;
+  const prompt = correctSpelling(original);
+  const readAs = prompt === original ? '' : `> Read as: *${prompt.replace(/[*_<>]/g, '')}*\n\n`;
   const isMl = detectMalayalam(prompt);
 
   // Step 1: Verified Open GPT identity, user-name distinction, greetings, features,
@@ -170,9 +174,9 @@ export async function runAssistantPipeline(
         return { content: '', sourceType: 'math', stopped: true };
       }
       callbacks.onPhase('calculating', 'Working through the steps...');
-      callbacks.onPartialUpdate(mathSol.markdown, { sourceType: 'math' });
+      callbacks.onPartialUpdate(readAs + mathSol.markdown, { sourceType: 'math' });
       return {
-        content: mathSol.markdown,
+        content: readAs + mathSol.markdown,
         sourceType: 'math',
         stopped: false,
       };
@@ -239,16 +243,16 @@ export async function runAssistantPipeline(
 
   const recentHistory = params.history
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content.trim().length > 0)
-    .slice(-4)
+    .slice(-6)
     .map((m) => ({
       role: m.role as 'user' | 'assistant',
-      content: m.content.slice(0, 500),
+      content: m.content.slice(0, 900),
     }));
 
   const llmMessages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
     { role: 'system', content: systemContent },
     ...recentHistory,
-    { role: 'user', content: prompt },
+    { role: 'user', content: original },
   ];
 
   let streamed = '';

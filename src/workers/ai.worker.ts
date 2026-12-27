@@ -11,6 +11,9 @@ import {
 
 // Strict allowlist inside the worker prevents loading arbitrary untrusted model repos
 const ALLOWED_MODEL_IDS = new Set<string>([
+  'HuggingFaceTB/SmolLM2-135M-Instruct',
+  'onnx-community/gemma-3-270m-it-ONNX',
+  'onnx-community/Qwen2.5-0.5B-Instruct',
   'onnx-community/Qwen3-0.6B-ONNX',
   'HuggingFaceTB/SmolLM2-360M-Instruct',
   'onnx-community/Qwen3-1.7B-ONNX',
@@ -66,7 +69,7 @@ interface ProgressEventData {
   total?: number;
 }
 
-const END_TOKEN_STRINGS = ['<|im_end|>', '<|endoftext|>', '<|eot_id|>', '</s>', '<|end|>'];
+const END_TOKEN_STRINGS = ['<|im_end|>', '<|endoftext|>', '<|eot_id|>', '</s>', '<|end|>', '<end_of_turn>'];
 
 function collectEosTokenIds(tok: PreTrainedTokenizer, mdl: PreTrainedModel): number[] {
   const ids = new Set<number>();

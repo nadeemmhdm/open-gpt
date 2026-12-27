@@ -406,7 +406,7 @@ function buildModelsReply(style: ResponseStyleId, isMl: boolean): string {
   }
 
   if (style === 'direct') {
-    return '**Open GPT** offers three **Open GPT** runtime options: **Open Lite** (default, ~880 MB, 36T tokens), **Open Lite Mini** (~370 MB, fastest), and **Open Lite Pro** (~2.0 GB, 36T tokens, highest accuracy) — all running locally via WebGPU/WASM `q4`.';
+    return '**Open GPT** offers six on-device models, including the tiny Open Nano, Gemma Mini and Qwen Classic. The main options are **Open Lite** (default, ~880 MB, 36T tokens), **Open Lite Mini** (~370 MB, fastest), and **Open Lite Pro** (~2.0 GB, 36T tokens, highest accuracy) — all running locally via WebGPU/WASM `q4`.';
   }
   return [
     '### Open Lite Models & How Open GPT Works',

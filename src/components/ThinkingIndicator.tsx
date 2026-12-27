@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 
 const STEPS: Record<string, string[]> = {
-  calculating: ['Crunching the numbers', 'Lining up the steps', 'Double-checking the result', 'Kanakku koottunnu'],
-  searching: ['Searching public sources', 'Reading what came back', 'Comparing sources', 'Thappi nokkunnu'],
+  calculating: ['Crunching the numbers', 'Lining up the steps', 'Double-checking the result', 'Sharpening the pencil'],
+  searching: ['Searching public sources', 'Reading what came back', 'Comparing sources', 'Picking the useful parts'],
   coding: ['Reading your request', 'Sketching the logic', 'Writing the code', 'Watching for edge cases'],
-  default: ['Thinking it over', 'Connecting the dots', 'Finding the right words', 'Aalochikkunnu', 'Shaping the answer'],
+  default: ['Thinking it over', 'Connecting the dots', 'Reading between the lines', 'Finding the right words', 'Shaping the answer'],
 };
 
 const GLYPHS = ['+', '×', '÷', '=', '√', 'π'];

@@ -4,6 +4,7 @@ import type {
   InferenceDevice,
 } from '../types';
 import { MODEL_CATALOG } from '../config/models';
+import { isGpuFailure } from './gpuRecovery';
 import { generateId } from './sanitizer';
 
 export interface EngineSnapshot {
@@ -315,6 +316,24 @@ class AIEngineManager {
     onResetOutput?: () => void;
     onRequestId?: (id: string) => void;
   }): Promise<{ text: string; interrupted: boolean }> {
+    try {
+      return await this.runOnce(params);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (this.forceFallbackWasm || this.detectedDevice !== 'webgpu' || !isGpuFailure(message)) throw err;
+      // A lost GPU device leaves the runtime unusable: restart the worker and retry on CPU.
+      this.dispose();
+      this.forceFallbackWasm = true;
+      params.onResetOutput?.();
+      // The largest model rarely fits in browser CPU memory.
+      const modelId = /1\.7B/.test(params.modelId) ? MODEL_CATALOG[0].id : params.modelId;
+      return this.runOnce({ ...params, modelId });
+    }
+  }
+
+  private async runOnce(
+    params: Parameters<AIEngineManager['generate']>[0]
+  ): Promise<{ text: string; interrupted: boolean }> {
     await this.ensureLoaded(params.modelId);
 
     if (this.activeGen) {
