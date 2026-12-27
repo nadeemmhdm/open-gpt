@@ -59,7 +59,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <div className="w-full max-w-3xl mx-auto my-auto py-8 sm:py-12 animate-fade-slide">
         {/* Clean Editorial Hero */}
         <div className="text-center mb-7">
-          <div className="inline-flex items-center justify-center mb-4">
+          <div className="logo-halo inline-flex items-center justify-center mb-4">
             <OpenGptLogo size={54} active={isGenerating} />
           </div>
 
@@ -75,10 +75,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
             type="button"
             onClick={() => setGreetingSeed((s) => s + 1)}
             className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-            title="Show another greeting"
+            title="Show another greeting and new examples"
           >
             <i className="bx bx-shuffle text-xs" aria-hidden="true" />
-            New greeting
+            Shuffle ideas
           </button>
         </div>
 
@@ -133,7 +133,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         {/* Concise Suggested Prompts */}
         <div className="mt-4 flex flex-wrap justify-center gap-1.5">
-          {SUGGESTED_PROMPTS.map((q) => (
+          {[0, 1, 2, 3].map((i) => SUGGESTED_PROMPTS[(greetingSeed + i) % SUGGESTED_PROMPTS.length]).map((q) => (
             <button
               key={q}
               type="button"

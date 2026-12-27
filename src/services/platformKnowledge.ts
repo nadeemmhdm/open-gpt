@@ -454,6 +454,9 @@ export function matchPlatformKnowledge(
 ): PlatformKnowledgeMatch | null {
   const s = normalizeQuery(input);
   if (!s) return null;
+  // Creative or coding requests always go to the model.
+  if (/^(write|create|make|build|generate|suggest)\b|\b(code|script) (to|for)\b|https?:\/\//.test(s)) return null;
+  const aboutUs = /(നിന്നെ|നിന്റെ|നിങ്ങളെ|നിങ്ങളുടെ|ഈ\s*(പ്ലാറ്റ്ഫോം|ആപ്പ്|സൈറ്റ്|വെബ്സൈറ്റ്))/.test(input);
   const isMl = detectMalayalam(input);
 
   // 1. Asking the USER'S own name (never confuse with AI's name)
@@ -474,9 +477,9 @@ export function matchPlatformKnowledge(
     /\b(developer|creator|maker|founder|owner|author)(\s+name)?\s+of\s+(you|this|open\s*gpt|open\s*lite)\b/.test(s) ||
     /^(developer|creator|maker|founder|owner)(\s+name)?$/.test(s) ||
     /\bwho\s+(developed|created|built|made|owns|founded)\s+(you|this|open\s*gpt|open\s*lite)\b/.test(s) ||
-    /\b(platform|website|site|app)\s+name\b/.test(s) ||
-    /\bwhat\s+(is\s+)?this\s+(platform|website|site|app)\b/.test(s) ||
-    /(പ്ലാറ്റ്ഫോം|ഡെവലപ്പർ|നിർമ്മിച്ച|ഉണ്ടാക്കിയ)/.test(input);
+    /^((what is|whats) )?((this|your) )?(platform|website|site|app)s? name$/.test(s) ||
+    /\bwhat\s+(is\s+)?this\s+(platform|website|site|app)$/.test(s) ||
+    (aboutUs && /(പ്ലാറ്റ്ഫോം|ഡെവലപ്പർ|നിർമ്മിച്ച|ഉണ്ടാക്കിയ)/.test(input));
 
   if (asksDeveloperOrPlatform) {
     return {
@@ -516,7 +519,7 @@ export function matchPlatformKnowledge(
     /^(security|privacy|security\s+features|privacy\s+features|is\s+it\s+safe|is\s+my\s+data\s+safe)$/.test(s) ||
     /\b(do\s+you\s+(store|save|share|sell|track)\s+my\s+(data|chats?|info|information))\b/.test(s) ||
     /\b(how\s+(secure|private)\s+(are\s+you|is\s+this|is\s+open\s*gpt))\b/.test(s) ||
-    /(സുരക്ഷിത|സ്വകാര്യത|സെക്യൂരിറ്റി)/.test(input);
+    (aboutUs && /(സുരക്ഷിത|സ്വകാര്യത|സെക്യൂരിറ്റി)/.test(input));
 
   if (asksSecurity) {
     return {

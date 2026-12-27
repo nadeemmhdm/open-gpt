@@ -9,6 +9,7 @@ import { performWebSearch, shouldTriggerWebSearch } from './webSearch';
 import { findRequestedWebsiteLink } from './linkDirectory';
 import { PLATFORM_SYSTEM_FACTS, matchPlatformKnowledge } from './platformKnowledge';
 import { aiEngine } from './aiEngine';
+import { solveLogic } from './logicEngine';
 import { detectMalayalam } from './sanitizer';
 
 export interface OrchestratorCallbacks {
@@ -107,7 +108,11 @@ export async function runAssistantPipeline(
   // Step 1: Verified Open GPT identity, user-name distinction, greetings, features,
   // security, models, and help (with natural loading animation!)
   const knowledgeMatch = matchPlatformKnowledge(prompt, style, params.displayName);
-  if (knowledgeMatch) {
+  // "ok" / "sheri" after a question is an answer, so let the model continue the chat.
+  const lastReply = [...params.history].reverse().find((m) => m.role === 'assistant');
+  const answersQuestion =
+    /^(ok(ay)?|sheri|seri|alright|fine)$/i.test(prompt.trim()) && /\?\s*$/.test(lastReply?.content.trim() ?? '');
+  if (knowledgeMatch && !answersQuestion) {
     const statusLabel =
       knowledgeMatch.category === 'security'
         ? 'Checking security details...'
@@ -155,7 +160,7 @@ export async function runAssistantPipeline(
   }
 
   // Step 2: Exact deterministic math & logic engine (lazy-loaded + smooth loading state)
-  if (quickLooksLikeMath(prompt)) {
+  if (quickLooksLikeMath(prompt) || solveLogic(prompt)) {
     callbacks.onPhase('calculating', 'Checking the calculation...');
     const { solveMathQuery } = await import('./mathEngine');
     const mathSol = solveMathQuery(prompt, style);

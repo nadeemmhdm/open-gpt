@@ -133,6 +133,9 @@ export const RESPONSE_STYLES: ResponseStyleConfig[] = [
 
 export const GREETING_TEMPLATES: string[] = [
   'Hey{name}! What are we exploring today?',
+  'Enthokke und vishesham{name}? Ask me anything.',
+  'Doubt undo{name}? Let’s clear it.',
+  'Bug, sum or big idea{name}? Bring it on.',
   'Welcome{name}! What can I help you with?',
   'Ready to solve something interesting{name}?',
   "Let's turn your ideas into reality{name}.",
@@ -205,6 +208,10 @@ export const QUICK_ACTION_CARDS: QuickActionCard[] = [
 
 export const SUGGESTED_PROMPTS: string[] = [
   '3000 + 2000',
+  'LCM of 12 and 18',
+  'Is 97 a prime number?',
+  '20% off 1500',
+  'Compound interest on 5000 at 10% for 2 years',
   'What is 18% of 2,450?',
   'Find the next number: 2, 6, 12, 20, 30, ?',
   'Explain recursion like I am 12 years old',

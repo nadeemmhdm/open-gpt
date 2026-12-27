@@ -35,6 +35,7 @@ jobs:
           node --experimental-strip-types tests/mathEngine.test.ts
           node --experimental-strip-types tests/security.test.ts
           node --experimental-strip-types tests/platformKnowledge.test.ts
+          node --experimental-strip-types tests/logic.test.ts
 
       - name: Type-check and build production bundle
         run: npm run build

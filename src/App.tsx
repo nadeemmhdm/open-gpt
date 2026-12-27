@@ -235,7 +235,7 @@ export const App: React.FC = () => {
   const updatePreferences = useCallback(
     (patch: Partial<UserPreferences>) => {
       setPreferences((prev) => ({ ...prev, ...patch }));
-      if (patch.displayName !== undefined) {
+      if (patch.displayName !== undefined && patch.displayName !== preferences.displayName) {
         notify(
           patch.displayName
             ? `Display name updated to "${patch.displayName}".`
@@ -244,7 +244,7 @@ export const App: React.FC = () => {
         );
       }
     },
-    [notify]
+    [notify, preferences.displayName]
   );
 
   const patchAssistantMessage = useCallback(

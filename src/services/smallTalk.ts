@@ -22,6 +22,9 @@ const INTENTS: Intent[] = [
     replies: ['Want a riddle, a fun fact or a tiny coding challenge?', 'Let’s fix that. Quiz, story or puzzle?'] },
   { match: /^(help|help me|can you help( me)?|i need help|oru help venam|help cheyyamo)$/,
     replies: ['Of course. Tell me what you’re working on.', 'Sure! What do you need help with?'] },
+  { match: /^(chaya kudicho|food kazhicho|kazhicho|had food|did you eat)$/,
+    replies: ['Njan AI alle, current mathi 😄 Ningal kazhicho?', 'No food for me, but don’t skip yours! What can I help with?'] },
+  { match: /^(all the best|wish me luck)$/, replies: ['All the best! 🙌 Want help preparing?', 'You’ve got this. Anything to revise?'] },
   { match: /^(happy new year)$/, replies: ['Happy New Year! 🎉 Any plans or goals to work on?'] },
   { match: /^(merry christmas|happy christmas)$/, replies: ['Merry Christmas! 🎄 How can I help today?'] },
 ];

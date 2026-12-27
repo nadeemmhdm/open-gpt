@@ -1,3 +1,4 @@
+import { solveLogic } from './logicEngine.ts';
 import {
   evaluate,
   format,
@@ -785,6 +786,9 @@ export function solveMathQuery(
 ): MathSolution | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
+
+  const exact = solveLogic(trimmed);
+  if (exact) return { detected: true, category: 'expression', exactResult: exact.split('\n')[0], markdown: exact };
 
   const stripped = stripPromptWrapper(normalizeMathText(trimmed));
 
