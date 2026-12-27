@@ -1,3 +1,4 @@
+import { ThinkingIndicator } from './ThinkingIndicator';
 import React, { Component, Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import type { ChatMessage, ProcessingPhase } from '../types';
 import { OpenGptLogo } from './OpenGptLogo';
@@ -252,13 +253,13 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             Open GPT
           </span>
           {badge && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[var(--bg-muted)] text-[var(--text-secondary)]">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--bg-muted)] text-[var(--text-secondary)]">
               <i className={`bx ${badge.icon} text-xs text-[var(--accent)]`} aria-hidden="true" />
               {badge.label}
             </span>
           )}
           {message.status === 'stopped' && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[var(--force-soft)] text-[var(--force)]">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--force-soft)] text-[var(--force)]">
               <i className="bx bx-stop-circle text-xs" aria-hidden="true" />
               Stopped early
             </span>
@@ -269,29 +270,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         </div>
 
         {isStreamingThis && !message.content.trim() && (
-          <div className="py-2">
-            <div className="inline-flex items-center gap-2.5 text-sm text-[var(--text-secondary)]">
-              <span className="inline-flex gap-1" aria-hidden="true">
-                <span className="typing-dot" />
-                <span className="typing-dot" />
-                <span className="typing-dot" />
-              </span>
-              <span>
-                {statusText ||
-                  (processingPhase === 'calculating'
-                    ? 'Checking the calculation...'
-                    : processingPhase === 'searching'
-                      ? 'Looking for relevant information...'
-                      : processingPhase === 'coding'
-                        ? 'Understanding your code...'
-                        : 'Preparing your response...')}
-              </span>
-            </div>
-            <div className="mt-3 space-y-2 max-w-md" aria-hidden="true">
-              <div className="h-3 rounded-full skeleton-bar w-full" />
-              <div className="h-3 rounded-full skeleton-bar w-4/5" />
-            </div>
-          </div>
+          <ThinkingIndicator phase={processingPhase} status={statusText} />
         )}
 
         {message.status === 'error' ? (

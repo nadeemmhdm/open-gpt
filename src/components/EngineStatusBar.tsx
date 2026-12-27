@@ -60,7 +60,7 @@ export const EngineStatusBar: React.FC<EngineStatusBarProps> = ({
       >
         <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} aria-hidden="true" />
         <span className="truncate max-w-[92px] sm:max-w-[140px]">{currentModel.shortName}</span>
-        <span className="px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide bg-[var(--accent-soft)] text-[var(--accent)] shrink-0">
+        <span className="px-1.5 py-0.5 rounded-md text-[11px] sm:text-[11px] font-semibold uppercase tracking-wide bg-[var(--accent-soft)] text-[var(--accent)] shrink-0">
           {snapshot.status === 'loading'
             ? `${snapshot.overallProgress}%`
             : deviceBadge}
@@ -78,7 +78,7 @@ export const EngineStatusBar: React.FC<EngineStatusBarProps> = ({
               <span className="text-xs font-semibold text-[var(--text-primary)]">
                 In-Browser AI Engine
               </span>
-              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
                 {deviceBadge}
               </span>
             </div>
@@ -123,7 +123,7 @@ export const EngineStatusBar: React.FC<EngineStatusBarProps> = ({
                     <span className="text-xs font-semibold text-[var(--text-primary)]">
                       {model.name}
                     </span>
-                    <span className="text-[10px] text-[var(--text-muted)] shrink-0">
+                    <span className="text-[11px] text-[var(--text-muted)] shrink-0">
                       {isLoaded ? 'Loaded' : model.sizeLabel}
                     </span>
                   </div>
@@ -132,12 +132,12 @@ export const EngineStatusBar: React.FC<EngineStatusBarProps> = ({
                   </p>
                   <div className="flex flex-wrap gap-1 mt-1.5">
                     {model.recommended && (
-                      <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded bg-[var(--accent)] text-[var(--text-on-accent)]">
+                      <span className="text-[11px] font-semibold uppercase px-1.5 py-0.5 rounded bg-[var(--accent)] text-[var(--text-on-accent)]">
                         Recommended
                       </span>
                     )}
                     {model.multilingual && (
-                      <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-[var(--bg-muted)] text-[var(--text-secondary)]">
+                      <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--bg-muted)] text-[var(--text-secondary)]">
                         EN + മലയാളം
                       </span>
                     )}

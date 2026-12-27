@@ -118,7 +118,7 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, code }) => {
           <span className="font-mono font-semibold uppercase tracking-wider text-[11px] text-[#e6edf3]">
             {language || 'code'}
           </span>
-          <span className="text-[10px] font-mono text-[#8b949e] shrink-0">
+          <span className="text-[11px] font-mono text-[#8b949e] shrink-0">
             {lineCount} {lineCount === 1 ? 'line' : 'lines'}
           </span>
         </div>

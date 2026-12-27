@@ -244,7 +244,7 @@ export const Composer: React.FC<ComposerProps> = ({
                   className="absolute left-0 bottom-full mb-2 w-60 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[var(--shadow-lg)] p-1.5 z-50 animate-fade-slide"
                   role="menu"
                 >
-                  <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     Response Style
                   </div>
                   {RESPONSE_STYLES.map((opt) => (
@@ -272,7 +272,7 @@ export const Composer: React.FC<ComposerProps> = ({
                         <span className="block text-xs font-semibold text-[var(--text-primary)]">
                           {opt.label}
                         </span>
-                        <span className="block text-[10px] text-[var(--text-muted)] leading-snug">
+                        <span className="block text-[11px] text-[var(--text-muted)] leading-snug">
                           {opt.description}
                         </span>
                       </span>
@@ -326,7 +326,7 @@ export const Composer: React.FC<ComposerProps> = ({
 
             {value.length > MAX_PROMPT_LENGTH * 0.75 && (
               <span
-                className={`text-[10px] font-mono px-2 ${
+                className={`text-[11px] font-mono px-2 ${
                   value.length >= MAX_PROMPT_LENGTH
                     ? 'text-[var(--danger)] font-semibold'
                     : 'text-[var(--text-muted)]'

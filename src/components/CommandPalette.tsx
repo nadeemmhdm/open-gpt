@@ -197,7 +197,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             aria-label="Search commands"
             className="flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
           />
-          <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[var(--bg-muted)] text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)]">
+          <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[var(--bg-muted)] text-[11px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)]">
             Esc
           </kbd>
         </div>
@@ -210,7 +210,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           ) : (
             groups.map((group) => (
               <div key={group} className="mb-2 last:mb-0">
-                <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   {group}
                 </div>
                 <ul role="listbox">
@@ -242,12 +242,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             />
                             <span className="flex-1 truncate font-medium">{item.label}</span>
                             {item.hint && (
-                              <span className="text-[10px] text-[var(--text-muted)] shrink-0">
+                              <span className="text-[11px] text-[var(--text-muted)] shrink-0">
                                 {item.hint}
                               </span>
                             )}
                             {item.shortcut && (
-                              <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[var(--bg-canvas)] text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)] shrink-0">
+                              <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[var(--bg-canvas)] text-[11px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)] shrink-0">
                                 {item.shortcut}
                               </kbd>
                             )}

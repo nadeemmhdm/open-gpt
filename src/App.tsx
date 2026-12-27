@@ -1,3 +1,4 @@
+import { useModalFocus } from './hooks/useModalFocus';
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ChatMessage,
@@ -60,6 +61,7 @@ function detectMobileDevice(): boolean {
 }
 
 export const App: React.FC = () => {
+  useModalFocus();
   const [isMobileDevice, setIsMobileDevice] = useState<boolean>(() => detectMobileDevice());
   const [hydrated, setHydrated] = useState(false);
   const [preferences, setPreferences] = useState<UserPreferences>(DEFAULT_PREFERENCES);

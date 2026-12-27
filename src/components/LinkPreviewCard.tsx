@@ -51,7 +51,7 @@ export const LinkPreviewList: React.FC<LinkPreviewListProps> = ({ urls, align = 
             <span className="block text-[11px] text-[var(--text-secondary)] truncate mt-0.5">
               {meta.description}
             </span>
-            <span className="flex items-center gap-1 mt-1 text-[10px] font-mono">
+            <span className="flex items-center gap-1 mt-1 text-[11px] font-mono">
               <i
                 className={`bx ${
                   meta.isHttps ? 'bx-lock-alt text-emerald-500' : 'bx-error text-amber-500'

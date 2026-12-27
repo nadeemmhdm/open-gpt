@@ -1,3 +1,4 @@
+import { matchSmallTalk } from './smallTalk.ts';
 import type { ResponseStyleId } from '../types';
 import { detectMalayalam } from './sanitizer.ts';
 
@@ -594,6 +595,9 @@ export function matchPlatformKnowledge(
       reply: buildGratitudeOrByeReply(s, style, displayName, isMl, true),
     };
   }
+
+  const casual = matchSmallTalk(input);
+  if (casual) return { category: 'greeting', reply: casual };
 
   return null;
 }

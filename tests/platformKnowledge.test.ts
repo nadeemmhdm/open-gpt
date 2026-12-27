@@ -83,6 +83,14 @@ assert.ok(greetMl.reply.includes('നമസ്കാരം') || greetMl.reply.in
 const thanksHit = matchPlatformKnowledge('thank you so much!', 'friendly', 'Nadeem');
 assert.ok(thanksHit && thanksHit.category === 'gratitude');
 
+// Casual Manglish & small talk (from smallTalk.ts)
+for (const phrase of ['sugamano', 'enthund vishesham', 'adipoli', 'ok bro', 'wyd', 'happy new year']) {
+  const hit = matchPlatformKnowledge(phrase, 'balanced', 'Nadeem');
+  assert.ok(hit && hit.category === 'greeting', `Expected smallTalk match for "${phrase}"`);
+}
+assert.equal(matchPlatformKnowledge('ok write a poem about rain', 'balanced', 'Nadeem'), null);
+assert.equal(matchPlatformKnowledge('nice python sort algorithm', 'balanced', 'Nadeem'), null);
+
 // Must NOT hijack normal LLM prompts
 const nonPlatformQueries = [
   'hi write a python function to add two numbers',

@@ -144,14 +144,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <div className="flex-1 overflow-y-auto custom-scroll px-2.5 pb-2">
             <div className="flex items-center justify-between px-2 py-1.5">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Recent Chats ({filtered.length})
               </span>
               {conversations.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setConfirmClear((v) => !v)}
-                  className="text-[10px] font-medium text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors cursor-pointer"
+                  className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors cursor-pointer"
                 >
                   {confirmClear ? 'Cancel' : 'Clear all'}
                 </button>
@@ -249,7 +249,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           </button>
 
                           {daysLeft <= 5 && (
-                            <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-[var(--warning)] shrink-0 group-hover:hidden">
+                            <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-[var(--warning)] shrink-0 group-hover:hidden">
                               {daysLeft}d
                             </span>
                           )}
@@ -285,7 +285,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </ul>
             )}
 
-            <p className="mt-3 px-2 text-[10px] text-[var(--text-muted)] flex items-center gap-1 opacity-80">
+            <p className="mt-3 px-2 text-[11px] text-[var(--text-muted)] flex items-center gap-1 opacity-80">
               <i className="bx bx-time text-xs shrink-0" aria-hidden="true" />
               Chats auto-delete after {CHAT_RETENTION_DAYS} days.
             </p>
